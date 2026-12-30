@@ -21,6 +21,8 @@ pub struct Site {
     /// The blocks the Lab can run.
     pub runnable: Set<str>
     pub names: Names
+    /// Where a Run link sends its program, with `#code=` after it.
+    pub lab: str = "playground.html"
 }
 
 /// Whose Markdown it is.
@@ -315,7 +317,7 @@ priv fn code_block(mut out: std.bytes.Bytes, site: Site, doc: Doc, info_raw: [u8
         }
         if site.runnable.contains(id) {
             let code = hemopedia.text.compiled(text)
-            run.push_str("<a class=\"run\" href=\"playground.html#code=")
+            run.push_str("<a class=\"run\" href=\"${site.lab}#code=")
             run.push_str(uri_component(code))
             run.push_str(if info.mode is .Refused {
                 "\" title=\"Compile this and see the error\">try it ▸</a>"
