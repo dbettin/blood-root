@@ -29,7 +29,7 @@ pub struct Info {
     pub title: str
     pub refused: str
     pub mode: Mode
-    /// `local`: checked and tested, but given no Run button, because the playground runs tasks one
+    /// `local`: checked and tested, but given no Run button, because the Lab runs tasks one
     /// after another and the test needs `blood test`'s fibers to pass.
     pub local: bool = false
 }
