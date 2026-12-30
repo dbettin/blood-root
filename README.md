@@ -52,12 +52,12 @@ The [guide](https://hemopedia.blooddocs.dev) covers every flag, and `hemopedia -
 
 Every page ends with a small badge that links back here. `--no-badge` leaves it out.
 
-<a href="https://hemopedia.blooddocs.dev"><img src="docs/assets/made-with-hemopedia.svg" height="32" alt="Made with hemopedia"></a>
+<a href="https://hemopedia.blooddocs.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/made-with-hemopedia-dark.svg"><img src="docs/assets/made-with-hemopedia.svg" height="32" alt="Made with hemopedia"></picture></a>
 
-To show it in a README or on another site, paste this. It follows the reader's light or dark theme:
+To show it in a README, paste this. Its words are white on GitHub's dark theme and black on the light one:
 
 ```html
-<a href="https://hemopedia.blooddocs.dev"><img src="https://raw.githubusercontent.com/dbettin/hemopedia/main/docs/assets/made-with-hemopedia.svg" height="32" alt="Made with hemopedia"></a>
+<a href="https://hemopedia.blooddocs.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/dbettin/hemopedia/main/docs/assets/made-with-hemopedia-dark.svg"><img src="https://raw.githubusercontent.com/dbettin/hemopedia/main/docs/assets/made-with-hemopedia.svg" height="32" alt="Made with hemopedia"></picture></a>
 ```
 
 ## Serve the docs to an agent
