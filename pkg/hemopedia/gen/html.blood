@@ -190,8 +190,9 @@ priv fn esc(s: str) -> str {
 }
 
 /// One page of the set, around `article`, its rendered body. `toc` is a guide's headings, and
-/// `styled` says whether the project has a stylesheet of its own.
-pub fn shell(g: Generated, slug: str, title: str, article: str, toc: [hemopedia.text.TocEntry], styled: bool) -> str {
+/// `styled` says whether the project has a stylesheet of its own. `badge` puts "Made with hemopedia"
+/// in the footer.
+priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [hemopedia.text.TocEntry], styled: bool, badge: bool = true) -> str {
     let out = std.bytes.Bytes.with_capacity(article.len() + 4096)
     // With guides the set is the project's whole site, not only its API.
     let whole = !g.guides.is_empty()
@@ -245,7 +246,8 @@ pub fn shell(g: Generated, slug: str, title: str, article: str, toc: [hemopedia.
     let foot: Vec<str> = []
     for x in g.guides { if x.foot { foot.push("<a href=\"${x.slug}.html\"${if x.slug == slug { " aria-current=\"page\"" } else { "" }}>${esc(x.title)}</a>") } }
     if !foot.is_empty() { out.push_str("<nav class=\"foot-links\" aria-label=\"More\">${std.text.join(foot, "")}</nav>") }
-    out.push_str("<a class=\"badge\" href=\"https://hemopedia.blooddocs.dev\">${hemopedia.BADGE}</a></footer></body></html>\n")
+    if badge { out.push_str("<a class=\"badge\" href=\"https://hemopedia.blooddocs.dev\">${hemopedia.BADGE}</a>") }
+    out.push_str("</footer></body></html>\n")
     std.text.from_utf8_lossy(out.view_of())
 }
 
@@ -271,8 +273,9 @@ priv fn site_names(g: Generated, items: str) -> hemopedia.text.Names fails { std
 
 /// Writes an HTML page next to each Markdown page `generate` wrote into `out`, and their assets.
 /// `build` is where Run sends an example to compile, or "" to leave Run off. `style` is a folder
-/// with a `style.css` that comes after the page's own, and the files it uses, or "".
-pub fn write_html(out: str, g: Generated, build: str, style: str = "") needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, Failed } {
+/// with a `style.css` that comes after the page's own, and the files it uses, or "". `badge` puts
+/// "Made with hemopedia" in each page's footer.
+pub fn write_html(out: str, g: Generated, build: str, style: str = "", badge: bool = true) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, Failed } {
     if style != "" && !std.sys.Fs.exists(std.path.join(style, "style.css"))? { fail Failed { why: "no style.css in $style" } }
     let whole = !g.guides.is_empty()
     let index = std.sys.Fs.read_text(std.path.join(out, INDEX))?
@@ -307,6 +310,6 @@ pub fn write_html(out: str, g: Generated, build: str, style: str = "") needs { s
         let package = if g.slugs.contains(slug) { title.clone() } else { "" }
         let r = hemopedia.text.render(site, hemopedia.text.Doc { slug: slug.clone(), trusted: whole || slug != OVERVIEW, package }, body)
         let article = if r.html.contains(hemopedia.START) { hemopedia.page(r.html, hemopedia.Options { prefixes: ["$title."], build: build.clone(), assets: "assets/" }) } else { r.html.clone() }
-        write(std.path.join(out, "$slug.html"), shell(g, slug, title, article, r.toc, style != ""))?
+        write(std.path.join(out, "$slug.html"), shell(g, slug, title, article, r.toc, style != "", badge))?
     }
 }

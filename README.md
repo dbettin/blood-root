@@ -44,6 +44,18 @@ hemopedia . site --guide docs/start.md --guide docs/errors.md --style site-style
 
 The [guide](https://hemopedia.blooddocs.dev) covers every flag, and `hemopedia --help` lists them.
 
+## Badge
+
+Every page ends with a small badge that links back here. `--no-badge` leaves it out.
+
+<a href="https://hemopedia.blooddocs.dev"><img src="docs/assets/made-with-hemopedia.svg" height="32" alt="Made with hemopedia"></a>
+
+To show it in a README or on another site, paste this. It follows the reader's light or dark theme:
+
+```html
+<a href="https://hemopedia.blooddocs.dev"><img src="https://raw.githubusercontent.com/dbettin/hemopedia/main/docs/assets/made-with-hemopedia.svg" height="32" alt="Made with hemopedia"></a>
+```
+
 ## Serve the docs to an agent
 
 `hemopedia mcp` is an MCP server over stdio. It lets an agent search the pages, look up an item and read a package:
