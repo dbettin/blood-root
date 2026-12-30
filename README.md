@@ -10,6 +10,10 @@
   <a href="#install"><b>Install</b></a>
 </p>
 
+<p align="center">
+  <a href="https://lab.blooddocs.dev/#z=lZJBi9tADIXv_hWPOcVgJvfAUkrpYQ9LD-2tlKzWI8citmRmZJIS8t-L3SVJT23nMIc30uPT6G23-NYzXigfk50UPY82cRLCKYtzQWcZhInaIx0YJ_EepozieW4dpAniBSN7bylW2y2-KAjJ2oIizg1eb5ZxogO_wuesBeIQdUNLOZXfvqQQTXyO1TS_oVOMJLqpocyp4ILiKZafJX71JIYrOpLhUX-2zzlbxhWXCgAGdugC-3QfK6rt-UzjNPCmvlWJ81jwhO-rspx7w7PziAuURt4hlJ4mLvGT5Hbg0OAomhZ5_Y7QoJPhoextMEuhwZyHHUJo4Hz2HcJHtKsBKNusCd4zLMtBNIYG73y7FT62gylvalyb_4OLlJnuhJ3-M90SiKUZokUSQ_yvVD_W-48FxTVAe5t9c-elA6vvx_e0PTzcpHUVDUKo6_pDda1-AQ&n=hemopedia&deps=hemopedia&run" title="Run hemopedia on a small package in the Blood Lab"><img alt="Lab results" src="https://blooddocs.dev/assets/lab-badge.svg"></a>
+</p>
+
 Point `hemopedia` at a project and it writes a page for each package. Every public type and function gets its signature, its `///` comment, its example and a link to its source. The pages come as HTML and Markdown, with search.
 
 <p align="center">
