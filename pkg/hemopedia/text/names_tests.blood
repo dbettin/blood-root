@@ -1,4 +1,4 @@
-namespace pagelib
+namespace hemopedia.text
 
 priv fn on(slug: str) -> Doc { Doc { slug: slug.clone() } }
 

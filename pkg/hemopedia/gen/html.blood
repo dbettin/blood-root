@@ -191,7 +191,7 @@ priv fn esc(s: str) -> str {
 
 /// One page of the set, around `article`, its rendered body. `toc` is a guide's headings, and
 /// `styled` says whether the project has a stylesheet of its own.
-pub fn shell(g: Generated, slug: str, title: str, article: str, toc: [pagelib.TocEntry], styled: bool) -> str {
+pub fn shell(g: Generated, slug: str, title: str, article: str, toc: [hemopedia.text.TocEntry], styled: bool) -> str {
     let out = std.bytes.Bytes.with_capacity(article.len() + 4096)
     // With guides the set is the project's whole site, not only its API.
     let whole = !g.guides.is_empty()
@@ -236,7 +236,7 @@ pub fn shell(g: Generated, slug: str, title: str, article: str, toc: [pagelib.To
         out.push_str("<nav class=\"toc\" aria-label=\"On this page\">")
         if toc.len() > 1 {
             out.push_str("<h2>On this page</h2><ul>")
-            for t in toc { out.push_str("<li class=\"d${t.depth}\"><a href=\"#${t.id}\">${pagelib.strip_links(t.html)}</a></li>") }
+            for t in toc { out.push_str("<li class=\"d${t.depth}\"><a href=\"#${t.id}\">${hemopedia.text.strip_links(t.html)}</a></li>") }
             out.push_str("</ul>")
         }
         out.push_str("</nav>")
@@ -261,12 +261,12 @@ priv fn copy_tree(from: str, to: str) needs { std.sys.Fs } fails { std.sys.IoErr
 
 /// The names guides and package pages link: every item, and each package by its page. Blood's own
 /// files and commands are on the Blood docs. `items` is index.json's.
-priv fn site_names(g: Generated, items: str) -> pagelib.Names fails { std.json.Bad } {
+priv fn site_names(g: Generated, items: str) -> hemopedia.text.Names fails { std.json.Bad } {
     let known: Map<str, str> = Map.new()
     let at = std.json.Cursor.new(items)
     while at.next_elem()? is .Some(x) { known.insert(x.index(0)?.as_str()?, x.index(1)?.as_str()?) }
     for i in 0..g.packages.len() { known.insert(g.packages[i].name.clone(), "${g.slugs[i]}.html") }
-    pagelib.Names { docs: "https://blooddocs.dev/", items: known, modules: Set.new(), commands: Set.new(), codes: Set.new() }
+    hemopedia.text.Names { docs: "https://blooddocs.dev/", items: known, modules: Set.new(), commands: Set.new(), codes: Set.new() }
 }
 
 /// Writes an HTML page next to each Markdown page `generate` wrote into `out`, and their assets.
@@ -282,12 +282,12 @@ pub fn write_html(out: str, g: Generated, build: str, style: str = "") needs { s
     pages.insert(OVERVIEW.clone(), "$OVERVIEW.html")
     for x in g.guides { pages.insert(x.slug.clone(), "${x.slug}.html") }
     for s in g.slugs { pages.insert(s.clone(), "$s.html") }
-    let site = pagelib.Site {
+    let site = hemopedia.text.Site {
         version: g.version.clone(),
         pages,
         verified: Map.new(),
         runnable: Set.new(),
-        names: if whole { site_names(g, items)? } else { pagelib.Names { docs: "", items: Map.new(), modules: Set.new(), commands: Set.new(), codes: Set.new() } },
+        names: if whole { site_names(g, items)? } else { hemopedia.text.Names { docs: "", items: Map.new(), modules: Set.new(), commands: Set.new(), codes: Set.new() } },
     }
     let assets = std.path.join(out, "assets")
     std.sys.Fs.make_dir_all(assets)?
@@ -305,7 +305,7 @@ pub fn write_html(out: str, g: Generated, build: str, style: str = "") needs { s
         let (title, body) = split_front(std.sys.Fs.read_text(std.path.join(out, "$slug.md"))?)
         // Without guides the overview holds the README, whose HTML and images point at files that aren't here.
         let package = if g.slugs.contains(slug) { title.clone() } else { "" }
-        let r = pagelib.render(site, pagelib.Doc { slug: slug.clone(), trusted: whole || slug != OVERVIEW, package }, body)
+        let r = hemopedia.text.render(site, hemopedia.text.Doc { slug: slug.clone(), trusted: whole || slug != OVERVIEW, package }, body)
         let article = if r.html.contains(hemopedia.START) { hemopedia.page(r.html, hemopedia.Options { prefixes: ["$title."], build: build.clone(), assets: "assets/" }) } else { r.html.clone() }
         write(std.path.join(out, "$slug.html"), shell(g, slug, title, article, r.toc, style != ""))?
     }

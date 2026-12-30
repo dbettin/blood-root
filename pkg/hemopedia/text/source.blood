@@ -1,4 +1,4 @@
-namespace docslib
+namespace hemopedia.text
 
 // A file as the source viewers show it: line numbers beside its highlighted text. srcview serves
 // package files this way, and docsbuild writes one for each file behind a docs page.

@@ -108,24 +108,24 @@ priv fn unlinked(html: str) -> str {
 /// The value of the attribute `key` (as `key="`) in the tag at `at`, or "".
 priv fn attr(h: [u8], at: u64, key: str) -> str {
     let close = std.bytes.find_byte(h, at, h.len(), '>')
-    let k = docslib.find_from(h[at..close], 0, " $key=\"")
+    let k = hemopedia.text.find_from(h[at..close], 0, " $key=\"")
     if at + k >= close { return "" }
-    docslib.upto(h, at + k + key.len() + 3, b"\"")
+    hemopedia.text.upto(h, at + k + key.len() + 3, b"\"")
 }
 
 /// Whether the tag at `at` has the attribute `key`, with or without a value.
 priv fn has_attr(h: [u8], at: u64, key: str) -> bool {
     let tag = h[at..std.bytes.find_byte(h, at, h.len(), '>')]
-    docslib.find_from(tag, 0, " $key") < tag.len()
+    hemopedia.text.find_from(tag, 0, " $key") < tag.len()
 }
 
 /// The inner HTML of the next `<pre><code>` at or after `at`, and where its `</figure>` ends.
 priv fn next_code(h: [u8], at: u64) -> (str, u64) {
-    let open = docslib.find_from(h, at, b"<pre><code>")
+    let open = hemopedia.text.find_from(h, at, b"<pre><code>")
     if open >= h.len() { return ("", h.len()) }
     let from = open + 11
-    let to = docslib.find_from(h, from, b"</code></pre>")
-    let fig = docslib.find_from(h, to, b"</figure>")
+    let to = hemopedia.text.find_from(h, from, b"</code></pre>")
+    let fig = hemopedia.text.find_from(h, to, b"</figure>")
     let end = if fig < h.len() { fig + 9 } else { to + 13 }
     (std.text.from_utf8_lossy(h[from..to]), end)
 }
@@ -147,10 +147,10 @@ priv fn shorter(name: str, prefixes: [str]) -> str {
 /// a space or the paragraph's end, outside any tag or element.
 pub fn first_sentence(doc: str) -> str {
     let h: [u8] = doc
-    let p = docslib.find_from(h, 0, b"<p>")
+    let p = hemopedia.text.find_from(h, 0, b"<p>")
     if p >= h.len() { return "" }
     let from = p + 3
-    let end = docslib.find_from(h, from, b"</p>")
+    let end = hemopedia.text.find_from(h, from, b"</p>")
     let depth: u64 = 0
     let i = from
     while i < end {
@@ -180,16 +180,16 @@ priv fn short_sig(sig_html: str, owner: str, prefixes: [str]) -> str {
         t = t[0..at].clone()
     }
     if prefixes.len() > 0 && prefixes[0] != "" { t = t.replace(prefixes[0], "") }
-    docslib.highlight(t, "blood")
+    hemopedia.text.highlight(t, "blood")
 }
 
 /// Splits an entry's body into its signature block and the rest.
 priv fn split_sig(body: str) -> (str, str) {
     let b: [u8] = body
     let open: [u8] = b"<pre class=\"ref-sig\">"
-    let at = docslib.find_from(b, 0, open)
+    let at = hemopedia.text.find_from(b, 0, open)
     if at >= b.len() { return ("", body.trim()) }
-    let end = docslib.find_from(b, at, b"</pre>") + 6
+    let end = hemopedia.text.find_from(b, at, b"</pre>") + 6
     let sig = "<pre class=\"ref-sig bd-sig\">${std.text.from_utf8_lossy(b[at + open.len()..end])}"
     (sig, "${std.text.from_utf8_lossy(b[0..at])}${std.text.from_utf8_lossy(b[end..b.len()])}".trim())
 }
@@ -207,7 +207,7 @@ priv fn push_example(mut out: std.bytes.Bytes, e: Ex, build: str) {
     out.push_str("</div>")
     if e.dep != "" { out.push_str("<pre class=\"bd-ex-code bd-ex-dep\" hidden><code><span class=\"t-com\">// ${attr_escape(add)}</span></code></pre>") }
     if e.top != "" { out.push_str("<pre class=\"bd-ex-code bd-ex-top\"><code>${e.top}</code></pre>") }
-    out.push_str("<pre class=\"bd-ex-code bd-ex-head\" hidden><code>${docslib.highlight("$main {", "blood")}</code></pre>")
+    out.push_str("<pre class=\"bd-ex-code bd-ex-head\" hidden><code>${hemopedia.text.highlight("$main {", "blood")}</code></pre>")
     out.push_str("<pre class=\"bd-ex-code bd-ex-body\"><code>${e.body}</code></pre>")
     out.push_str("<pre class=\"bd-ex-code bd-ex-foot\" hidden><code>}</code></pre>")
     out.push_str("<div class=\"bd-ex-out\" hidden aria-live=\"polite\"><pre></pre><span class=\"bd-ex-meta\"></span></div></div>")
@@ -255,11 +255,11 @@ priv fn push_impls(mut out: std.bytes.Bytes, html: str, prefixes: [str]) {
     let rows: Map<str, Vec<str>> = Map.new()
     let types: Vec<str> = []
     let open: [u8] = b"<code id=\""
-    let i = docslib.find_from(h, 0, open)
+    let i = hemopedia.text.find_from(h, 0, open)
     while i < h.len() {
-        let id = docslib.upto(h, i + open.len(), b"\"")
+        let id = hemopedia.text.upto(h, i + open.len(), b"\"")
         let from = std.bytes.find_byte(h, i, h.len(), '>') + 1
-        let text = docslib.upto(h, from, b"</code>")
+        let text = hemopedia.text.upto(h, from, b"</code>")
         let plain = unescape(text)
         let at = plain.find(" for ") ?? plain.len()
         let tr = plain[0..at].clone()
@@ -268,7 +268,7 @@ priv fn push_impls(mut out: std.bytes.Bytes, html: str, prefixes: [str]) {
         let cell = "<code id=\"$id\" title=\"${attr_escape(plain)}\">${attr_escape(short)}</code>"
         if !rows.contains(ty) { types.push(ty.clone()) }
         let _ = rows.update_or_insert(ty, { => [cell.clone()] }, { mut xs => xs.push(cell.clone()) })
-        i = docslib.find_from(h, from, open)
+        i = hemopedia.text.find_from(h, from, open)
     }
     types.sort_by { a, b => locale_compare(a, b) }
     out.push_str("<div class=\"bd-impls\"><table><tbody>")
@@ -281,7 +281,7 @@ priv fn push_impls(mut out: std.bytes.Bytes, html: str, prefixes: [str]) {
 /// A page's HTML laid out as a reference, when it holds `markdown`'s items: else unchanged.
 pub fn page(html: str, o: Options) -> str {
     let h: [u8] = html
-    let start = docslib.find_from(h, 0, START)
+    let start = hemopedia.text.find_from(h, 0, START)
     if start >= h.len() { return html.clone() }
     let blocks: Vec<Block> = []
     let ents: Vec<Entry> = []
@@ -298,16 +298,16 @@ pub fn page(html: str, o: Options) -> str {
         let at = std.bytes.find_byte(h, i, h.len(), '<')
         // A card is the marker with its name link before the marker closes; other HTML that looks
         // like one is copied as it is.
-        let item = docslib.starts_at(h, at, b"<div class=\"ref-item\" id=\"")
-            && docslib.find_from(h, at, b"class=\"ref-name\"") < docslib.find_from(h, at, b"</div>")
-        let heading = docslib.starts_at(h, at, b"<h2 id=\"")
-        let owner = docslib.starts_at(h, at, b"<p class=\"ref-owner\" id=\"")
-        let members = docslib.starts_at(h, at, b"<div class=\"ref-members\"")
-        let sub = docslib.starts_at(h, at, b"<p class=\"ref-sub\">")
-        let example = docslib.starts_at(h, at, b"<p class=\"bd-example\"")
-        let impls = docslib.starts_at(h, at, b"<p class=\"ref-impls\">")
-        let close = in_members && docslib.starts_at(h, at, b"</div>")
-        if in_members && docslib.starts_at(h, at, b"<div") && !item { depth += 1 }
+        let item = hemopedia.text.starts_at(h, at, b"<div class=\"ref-item\" id=\"")
+            && hemopedia.text.find_from(h, at, b"class=\"ref-name\"") < hemopedia.text.find_from(h, at, b"</div>")
+        let heading = hemopedia.text.starts_at(h, at, b"<h2 id=\"")
+        let owner = hemopedia.text.starts_at(h, at, b"<p class=\"ref-owner\" id=\"")
+        let members = hemopedia.text.starts_at(h, at, b"<div class=\"ref-members\"")
+        let sub = hemopedia.text.starts_at(h, at, b"<p class=\"ref-sub\">")
+        let example = hemopedia.text.starts_at(h, at, b"<p class=\"bd-example\"")
+        let impls = hemopedia.text.starts_at(h, at, b"<p class=\"ref-impls\">")
+        let close = in_members && hemopedia.text.starts_at(h, at, b"</div>")
+        if in_members && hemopedia.text.starts_at(h, at, b"<div") && !item { depth += 1 }
         if close && depth > 0 {
             depth -= 1
             i = at + 1
@@ -323,16 +323,16 @@ pub fn page(html: str, o: Options) -> str {
         if cur is .Some(k) { ents[k].body.push(text) } else { raw.push_str(text) }
         if at >= h.len() { break }
         if item {
-            let id = docslib.upto(h, at + 26, b"\"")
-            let from = docslib.find_from(h, docslib.find_from(h, at, b"class=\"ref-name\""), b">") + 1
-            let name = text_of(h[from..docslib.find_from(h, from, b"</a>")])
-            let of_at = docslib.find_from(h, at, b"<a class=\"ref-of\"")
-            let head_end = docslib.find_from(h, at, b"</div>")
-            let of = if of_at < head_end { docslib.upto(h, std.bytes.find_byte(h, of_at, h.len(), '>') + 1, b"</a>") } else { "" }
-            let src_at = docslib.find_from(h, at, b"<a class=\"ref-src\"")
+            let id = hemopedia.text.upto(h, at + 26, b"\"")
+            let from = hemopedia.text.find_from(h, hemopedia.text.find_from(h, at, b"class=\"ref-name\""), b">") + 1
+            let name = text_of(h[from..hemopedia.text.find_from(h, from, b"</a>")])
+            let of_at = hemopedia.text.find_from(h, at, b"<a class=\"ref-of\"")
+            let head_end = hemopedia.text.find_from(h, at, b"</div>")
+            let of = if of_at < head_end { hemopedia.text.upto(h, std.bytes.find_byte(h, of_at, h.len(), '>') + 1, b"</a>") } else { "" }
+            let src_at = hemopedia.text.find_from(h, at, b"<a class=\"ref-src\"")
             let has_src = src_at < head_end
             let url = if has_src { attr(h, src_at, "href") } else { "" }
-            let file = if has_src { docslib.upto(h, std.bytes.find_byte(h, src_at, h.len(), '>') + 1, " ↗") } else { "" }
+            let file = if has_src { hemopedia.text.upto(h, std.bytes.find_byte(h, src_at, h.len(), '>') + 1, " ↗") } else { "" }
             ents.push(Entry { id, name, kind: "", url, file, of, body: "", ex: .None, members: [] })
             let k = ents.len() - 1
             if in_members && top is .Some(t) {
@@ -346,8 +346,8 @@ pub fn page(html: str, o: Options) -> str {
             i = head_end + 6
         } else if heading {
             if raw.len() > 0 { blocks.push(.Raw(std.text.from_utf8_lossy(raw.view_of()))); raw.clear() }
-            let end = docslib.find_from(h, at, b"</h2>") + 5
-            let id = docslib.upto(h, at + 8, b"\"")
+            let end = hemopedia.text.find_from(h, at, b"</h2>") + 5
+            let id = hemopedia.text.upto(h, at + 8, b"\"")
             let inner = h[std.bytes.find_byte(h, at, h.len(), '>') + 1..end - 5]
             blocks.push(.Heading { html: std.text.from_utf8_lossy(h[at..end]), id, title: text_of(inner).replace("#", "").trim() })
             cur = .None
@@ -355,8 +355,8 @@ pub fn page(html: str, o: Options) -> str {
             i = end
         } else if owner {
             if raw.len() > 0 { blocks.push(.Raw(std.text.from_utf8_lossy(raw.view_of()))); raw.clear() }
-            let end = docslib.find_from(h, at, b"</p>") + 4
-            let id = docslib.upto(h, at + 25, b"\"")
+            let end = hemopedia.text.find_from(h, at, b"</p>") + 4
+            let id = hemopedia.text.upto(h, at + 25, b"\"")
             blocks.push(.Owner { id, name: text_of(h[at..end]) })
             cur = .None
             top = .None
@@ -368,13 +368,13 @@ pub fn page(html: str, o: Options) -> str {
             i = std.bytes.find_byte(h, at, h.len(), '>') + 1
         } else if sub {
             cur = .None
-            i = docslib.find_from(h, at, b"</p>") + 4
+            i = hemopedia.text.find_from(h, at, b"</p>") + 4
         } else if close {
             in_members = false
             cur = .None
             i = at + 6
         } else if impls {
-            let end = docslib.find_from(h, at, b"</p>") + 4
+            let end = hemopedia.text.find_from(h, at, b"</p>") + 4
             blocks.push(.Impls(std.text.from_utf8_lossy(h[at..end])))
             cur = .None
             i = end
@@ -383,7 +383,7 @@ pub fn page(html: str, o: Options) -> str {
             let main = attr(h, at, "data-main")
             let dep = attr(h, at, "data-dep")
             let add = attr(h, at, "data-add")
-            let after = docslib.find_from(h, at, b"</p>") + 4
+            let after = hemopedia.text.find_from(h, at, b"</p>") + 4
             let (first, e1) = next_code(h, after)
             let has_top = has_attr(h, at, "data-top")
             let (second, e2) = if has_top { next_code(h, e1) } else { ("", e1) }

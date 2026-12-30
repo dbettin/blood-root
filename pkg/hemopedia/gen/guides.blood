@@ -41,7 +41,7 @@ pub fn link_text(s: str) -> str {
 pub fn read_guide(path: str, text: str) -> Guide {
     let name = path.split("/")[path.split("/").len() - 1].clone()
     if name.ends_with(".md") { name = name[0..name.len() - 3].clone() }
-    let slug = pagelib.slugify(name)
+    let slug = hemopedia.text.slugify(name)
     let title = slug.clone()
     for line in text.lines() {
         if line.trim().starts_with("```") { break }
@@ -129,7 +129,7 @@ pub fn page_markdown(text: str, dir: str, o: Options, pages: Map<str, str>, mut 
 }
 
 /// Search rows for the headings of the page `slug`, as `group` writes an item's: `TITLE: HEADING`,
-/// its URL and the first paragraph under it. The ids are the ones pagelib gives the headings.
+/// its URL and the first paragraph under it. The ids are the ones hemopedia.text gives the headings.
 pub fn heading_rows(title: str, slug: str, md: str) -> Vec<str> {
     let rows: Vec<str> = []
     let ids: Set<str> = Set.new()
@@ -141,7 +141,7 @@ pub fn heading_rows(title: str, slug: str, md: str) -> Vec<str> {
         if line.trim().starts_with("```") { fence = !fence }
         if fence || !(line.starts_with("## ") || line.starts_with("### ")) { continue }
         let heading = link_text(line[line.find(" ") ?? 0..line.len()].trim())
-        let base = pagelib.slugify(pagelib.esc(heading))
+        let base = hemopedia.text.slugify(hemopedia.text.esc(heading))
         let id = base.clone()
         let n: u64 = 2
         while ids.contains(id) { id = "$base-$n"; n += 1 }

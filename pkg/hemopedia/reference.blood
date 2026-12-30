@@ -83,11 +83,11 @@ pub fn anchor(name: str) -> str {
     let out = std.bytes.Bytes.with_capacity(b.len())
     let i: u64 = 0
     while i < b.len() {
-        if docslib.is_word(b[i]) {
+        if hemopedia.text.is_word(b[i]) {
             out.push_byte(b[i])
             i += 1
         } else {
-            while i < b.len() && !docslib.is_word(b[i]) { i += 1 }
+            while i < b.len() && !hemopedia.text.is_word(b[i]) { i += 1 }
             out.push_byte('-')
         }
     }

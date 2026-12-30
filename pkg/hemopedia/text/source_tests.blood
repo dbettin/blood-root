@@ -1,4 +1,4 @@
-namespace docslib
+namespace hemopedia.text
 
 test "line counts" {
     assert line_count("") == 0

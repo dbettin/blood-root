@@ -7,7 +7,6 @@ Package {
     src: "."
     deps: [
         Dep { name: "hemopedia" }
-        Dep { name: "pagelib" }
-        Dep { name: "docslib" }
+        Dep { name: "hemopedia.text" }
     ]
 }

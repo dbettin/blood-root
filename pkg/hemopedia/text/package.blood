@@ -1,0 +1,11 @@
+/// `hemopedia.text`: the text tools hemopedia is made of. Turns Markdown into HTML with headings,
+/// code blocks and links, highlights Blood code, and finds the names in a page that have docs of
+/// their own. Pure: no capabilities.
+Package {
+    name: "hemopedia.text"
+    src: "."
+    caps: []
+    deps: [
+        Dep { name: "md", source: .Blood }
+    ]
+}

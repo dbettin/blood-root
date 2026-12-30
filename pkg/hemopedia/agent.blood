@@ -123,7 +123,7 @@ pub fn agent_markdown(markdown: str) -> str {
     // The backticks that opened the code block being read, or "".
     let fence = ""
     let fig = ""
-    // Between docslib's untrusted marks, lines that look like the site's HTML aren't read as it.
+    // Between hemopedia.text's untrusted marks, lines that look like the site's HTML aren't read as it.
     let untrusted = false
     for line in markdown.lines() {
         let t = line.trim()
@@ -139,8 +139,8 @@ pub fn agent_markdown(markdown: str) -> str {
             lines.push(line.clone())
             continue
         }
-        if t == docslib.UNTRUSTED_START || t == docslib.UNTRUSTED_END {
-            untrusted = t == docslib.UNTRUSTED_START
+        if t == hemopedia.text.UNTRUSTED_START || t == hemopedia.text.UNTRUSTED_END {
+            untrusted = t == hemopedia.text.UNTRUSTED_START
             continue
         }
         if untrusted { lines.push(line.clone()); continue }
@@ -181,13 +181,13 @@ pub fn agent_markdown(markdown: str) -> str {
     "${std.text.join(out, "\n")}\n"
 }
 
-/// Whether byte `at` of `markdown` is between docslib's untrusted marks.
+/// Whether byte `at` of `markdown` is between hemopedia.text's untrusted marks.
 priv fn untrusted_at(markdown: str, at: u64) -> bool {
     let from: u64 = 0
     loop {
-        let open = markdown.find_from(docslib.UNTRUSTED_START, from) catch { NotFound => return false }
+        let open = markdown.find_from(hemopedia.text.UNTRUSTED_START, from) catch { NotFound => return false }
         if open >= at { return false }
-        let close = markdown.find_from(docslib.UNTRUSTED_END, open) catch { NotFound => return true }
+        let close = markdown.find_from(hemopedia.text.UNTRUSTED_END, open) catch { NotFound => return true }
         if close > at { return true }
         from = close + 1
     }

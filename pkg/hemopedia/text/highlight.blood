@@ -1,4 +1,4 @@
-namespace docslib
+namespace hemopedia.text
 
 // Small tokenizers for the languages the docs show: Blood, shell, Rust, Zig, Go, TypeScript,
 // Markdown (source.blood) and plain text.

@@ -1,4 +1,4 @@
-namespace docslib
+namespace hemopedia.text
 
 // Expected values come from lib/snippets.mjs, so ids stay the keys of verified.json.
 

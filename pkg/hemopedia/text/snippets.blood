@@ -1,4 +1,4 @@
-namespace docslib
+namespace hemopedia.text
 
 // Finds the Blood code blocks in a page, so the build can render them and the verifier can test them.
 //

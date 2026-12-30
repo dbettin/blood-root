@@ -1,4 +1,4 @@
-namespace pagelib
+namespace hemopedia.text
 
 // Where the names in a page's text are documented, so a build can link every one it knows: std
 // items and modules, blood commands, error codes, manifest files and items of Blood's own packages.
@@ -33,7 +33,7 @@ pub fn target(names: Names, doc: Doc, text: str) -> Option<str> {
     // `Vec<T>`, `std.mem.take(mut x)` and `std.os.args()[0]` are named by what comes first.
     let b: [u8] = text
     let n: u64 = 0
-    while n < b.len() && (docslib.is_word(b[n]) || b[n] == '.') { n += 1 }
+    while n < b.len() && (hemopedia.text.is_word(b[n]) || b[n] == '.') { n += 1 }
     if n == 0 || (n < b.len() && b[n] != '(' && b[n] != '<') { return .None }
     let name = text[0..n].clone()
     if name.starts_with("std.") {
@@ -77,7 +77,7 @@ pub fn link_sig(names: Names, doc: Doc, text: str, html: str) -> str {
     let before = ""
     while i < t.len() {
         let start = i
-        while i < t.len() && (docslib.is_word(t[i]) || t[i] == '.') { i += 1 }
+        while i < t.len() && (hemopedia.text.is_word(t[i]) || t[i] == '.') { i += 1 }
         if i == start { i += 1; continue }
         let word = text[start..i].clone()
         let declares = " fn struct enum trait service layer bundle type const ".contains(" $before ")
@@ -96,12 +96,12 @@ pub fn link_sig(names: Names, doc: Doc, text: str, html: str) -> str {
     let open = false
     while at < h.len() {
         // A name's end closes the link once the tags around its last part are closed.
-        if open && shown == links[next].1 && !docslib.starts_at(h, at, b"</") {
+        if open && shown == links[next].1 && !hemopedia.text.starts_at(h, at, b"</") {
             out.push_str("</a>")
             open = false
             next += 1
         }
-        if !open && next < links.len() && shown == links[next].0 && !docslib.starts_at(h, at, b"</") {
+        if !open && next < links.len() && shown == links[next].0 && !hemopedia.text.starts_at(h, at, b"</") {
             out.push_str("<a href=\"${links[next].2}\">")
             open = true
         }

@@ -1,4 +1,4 @@
-namespace pagelib
+namespace hemopedia.text
 
 // Markdown to HTML over md's events, with the site's own headings, code blocks, links and tables:
 // heading anchors and a table of contents, code figures with badges and run links,
@@ -68,7 +68,7 @@ priv struct Writer {
     priv toc: Vec<TocEntry>
     /// Whether a heading is being written: names in one aren't links.
     priv heading: bool
-    /// Whether the text is between docslib.UNTRUSTED_START and UNTRUSTED_END.
+    /// Whether the text is between hemopedia.text.UNTRUSTED_START and UNTRUSTED_END.
     priv untrusted: bool = false
 }
 
@@ -90,7 +90,7 @@ priv fn push_link(mut out: std.bytes.Bytes, site: Site, href: [u8], title: Optio
     let url = std.bytes.Bytes.new()
     let e: u64 = 0
     while e < href.len() && ((href[e] >= 'a' && href[e] <= 'z') || (href[e] >= '0' && href[e] <= '9') || href[e] == '_' || href[e] == '-') { e += 1 }
-    let rest = if docslib.starts_at(href, e, b".html") { e + 5 } else { e }
+    let rest = if hemopedia.text.starts_at(href, e, b".html") { e + 5 } else { e }
     let slug_like = e > 0 && (rest == href.len() || href[rest] == '#') && std.bytes.find_byte(href, e, href.len(), '\n') == href.len()
     if slug_like && site.pages.lookup(std.text.from_utf8_lossy(href[0..e])) is .Some(to) {
         url.push_str(to)
@@ -99,7 +99,7 @@ priv fn push_link(mut out: std.bytes.Bytes, site: Site, href: [u8], title: Optio
         url.push_bytes(href)
     }
     let u = safe_url(url.view_of())
-    let ext = docslib.starts_at(u, 0, b"http:") || docslib.starts_at(u, 0, b"https:")
+    let ext = hemopedia.text.starts_at(u, 0, b"http:") || hemopedia.text.starts_at(u, 0, b"https:")
     out.push_str("<a href=\"")
     push_esc(mut out, u)
     out.push_byte('"')
@@ -128,7 +128,7 @@ pub fn safe_url(url: [u8]) -> [u8] {
         i += 1
     }
     let l = low.view_of()
-    if docslib.starts_at(l, 0, b"javascript:") || docslib.starts_at(l, 0, b"vbscript:") || docslib.starts_at(l, 0, b"data:") { return b"#" }
+    if hemopedia.text.starts_at(l, 0, b"javascript:") || hemopedia.text.starts_at(l, 0, b"vbscript:") || hemopedia.text.starts_at(l, 0, b"data:") { return b"#" }
     url
 }
 
@@ -270,7 +270,7 @@ priv fn is_ascii_punct(c: u8) -> bool {
     (c >= '!' && c <= '/') || (c >= ':' && c <= '@') || (c >= '[' && c <= '`') || (c >= '{' && c <= '~')
 }
 
-priv fn code_label(info: docslib.Info) -> str {
+priv fn code_label(info: hemopedia.text.Info) -> str {
     if info.title != "" { return info.title.clone() }
     match info.lang.clone() {
         "blood" => "blood",
@@ -287,18 +287,18 @@ priv fn code_block(mut out: std.bytes.Bytes, site: Site, doc: Doc, info_raw: [u8
     if lang == "blood sig" {
         out.push_str("<pre class=\"ref-sig\"><code>")
         let sig = std.bytes.Bytes.new()
-        docslib.highlight_into(mut sig, text, "blood")
+        hemopedia.text.highlight_into(mut sig, text, "blood")
         let linked: [u8] = link_sig(site.names, doc, text, to_text(sig))
-        docslib.lines_into(mut out, linked)
+        hemopedia.text.lines_into(mut out, linked)
         out.push_str("</code></pre>\n")
         return
     }
-    let info = docslib.parse_info(lang)
-    let shown = docslib.visible(text)
+    let info = hemopedia.text.parse_info(lang)
+    let shown = hemopedia.text.visible(text)
     let badge = std.bytes.Bytes.new()
     let run = std.bytes.Bytes.new()
     if (info.mode is .Check | .Refused) && !site.verified.is_empty() {
-        let id = docslib.snippet_id(doc.slug, text)
+        let id = hemopedia.text.snippet_id(doc.slug, text)
         let r = site.verified.lookup(id.clone())
         let ok = if r is .Some(v) { v.ok } else { false }
         let tests = if r is .Some(v) { v.tests } else { 0 }
@@ -314,7 +314,7 @@ priv fn code_block(mut out: std.bytes.Bytes, site: Site, doc: Doc, info_raw: [u8
             badge.push_str("<span class=\"badge ok\" title=\"Compiled$what with blood ${site.version}\">$word</span>")
         }
         if site.runnable.contains(id) {
-            let code = docslib.compiled(text)
+            let code = hemopedia.text.compiled(text)
             run.push_str("<a class=\"run\" href=\"playground.html#code=")
             run.push_str(uri_component(code))
             run.push_str(if info.mode is .Refused {
@@ -336,8 +336,8 @@ priv fn code_block(mut out: std.bytes.Bytes, site: Site, doc: Doc, info_raw: [u8
     out.push_bytes(run.view_of())
     out.push_str("<button class=\"copy\" type=\"button\" aria-label=\"Copy code\">copy</button></figcaption><pre><code>")
     let lit = std.bytes.Bytes.with_capacity(shown.len() * 3)
-    docslib.highlight_into(mut lit, shown, if info.lang == "" { "text" } else { info.lang.clone() })
-    docslib.lines_into(mut out, lit.view_of())
+    hemopedia.text.highlight_into(mut lit, shown, if info.lang == "" { "text" } else { info.lang.clone() })
+    hemopedia.text.lines_into(mut out, lit.view_of())
     out.push_str("</code></pre></figure>\n")
 }
 
@@ -347,14 +347,14 @@ priv fn blockquote(mut out: std.bytes.Bytes, html: [u8]) {
     let kinds: [str; 5] = ["NOTE", "TIP", "WARNING", "RUST", "COMING"]
     let labels: [str; 5] = ["Note", "Tip", "Careful", "Coming from Rust", "Not built yet"]
     let classes: [str; 5] = ["note", "tip", "warning", "rust", "coming"]
-    if docslib.starts_at(html, 0, b"<p>[!") {
+    if hemopedia.text.starts_at(html, 0, b"<p>[!") {
         for k in 0..5 {
             let word: [u8] = kinds[k]
             let at: u64 = 5
-            if docslib.starts_at(html, at, word) && at + word.len() < html.len() && html[at + word.len()] == ']' {
+            if hemopedia.text.starts_at(html, at, word) && at + word.len() < html.len() && html[at + word.len()] == ']' {
                 let e = at + word.len() + 1
                 loop {
-                    let n = docslib.space_len(html, e)
+                    let n = hemopedia.text.space_len(html, e)
                     if n == 0 { break }
                     e += n
                 }
@@ -469,7 +469,7 @@ priv fn on_batch(mut w: Writer, site: Site, src: [u8], batch: md.Batch, mut inli
             .Raw { text } => {
                 let raw = text.slice(batch.text)
                 let line = std.text.from_utf8_lossy(raw).trim()
-                if line == docslib.UNTRUSTED_START { w.untrusted = true } else if line == docslib.UNTRUSTED_END { w.untrusted = false } else if trusts(w) { raw_html(mut w.out, raw, src, batch.sources[i].end) }
+                if line == hemopedia.text.UNTRUSTED_START { w.untrusted = true } else if line == hemopedia.text.UNTRUSTED_END { w.untrusted = false } else if trusts(w) { raw_html(mut w.out, raw, src, batch.sources[i].end) }
             }
             .Table { text, layout } => table(mut w, site, batch, mut inlines, text, layout),
         }

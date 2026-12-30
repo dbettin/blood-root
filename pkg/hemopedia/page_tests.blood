@@ -22,10 +22,10 @@ priv fn rendered() -> str {
 priv fn ids_in(html: str) -> Vec<str> {
     let out: Vec<str> = []
     let h: [u8] = html
-    let i = docslib.find_from(h, 0, b" id=\"")
+    let i = hemopedia.text.find_from(h, 0, b" id=\"")
     while i < h.len() {
-        out.push(docslib.upto(h, i + 5, b"\""))
-        i = docslib.find_from(h, i + 1, b" id=\"")
+        out.push(hemopedia.text.upto(h, i + 5, b"\""))
+        i = hemopedia.text.find_from(h, i + 1, b" id=\"")
     }
     out
 }
