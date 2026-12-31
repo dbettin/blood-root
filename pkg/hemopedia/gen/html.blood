@@ -94,8 +94,8 @@ a.name:hover { text-decoration: underline; }
 }
 footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 24px 40px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 13px; }
 .foot-links { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-right: auto; }
-.foot-links a { color: var(--ink-2); }
-.foot-links a[aria-current] { color: var(--ink); }
+.foot-links a { color: var(--ink-2); text-decoration: none; }
+.foot-links a:hover, .foot-links a[aria-current] { color: var(--ink); }
 .badge { display: block; }
 .badge svg { display: block; }
 .badge:hover svg { filter: brightness(1.12); }
@@ -121,6 +121,11 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 /// The search box's script. It reads `window.hemopediaIndex`, which assets/search.js sets: rows of
 /// name, URL and search text.
 pub const SHELL_JS: str = r##"(() => {
+  // Report an issue opens a new issue with the page's address in it.
+  for (const a of document.querySelectorAll('a[data-issue]')) {
+    const at = location.href.length > 2000 ? location.origin + location.pathname : location.href;
+    a.href = a.dataset.issue + '?body=' + encodeURIComponent('Page: ' + at + '\n\n');
+  }
   const box = document.querySelector('.find input'), list = document.querySelector('.find ul');
   if (!box || !list) return;
   const rows = window.hemopediaIndex || [];
@@ -191,8 +196,8 @@ priv fn esc(s: str) -> str {
 
 /// One page of the set, around `article`, its rendered body. `toc` is a guide's headings, and
 /// `styled` says whether the project has a stylesheet of its own. `badge` puts "Made with hemopedia"
-/// in the footer.
-priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [hemopedia.text.TocEntry], styled: bool, badge: bool = true) -> str {
+/// in the footer, and `issues` a link that opens an issue on the project's GitHub repository.
+priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [hemopedia.text.TocEntry], styled: bool, badge: bool = true, issues: bool = true) -> str {
     let out = std.bytes.Bytes.with_capacity(article.len() + 4096)
     // With guides the set is the project's whole site, not only its API.
     let whole = !g.guides.is_empty()
@@ -245,6 +250,7 @@ priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [hemopedia
     out.push_str("</div><footer><span>Generated from the source with ${esc(g.version)}.</span>")
     let foot: Vec<str> = []
     for x in g.guides { if x.foot { foot.push("<a href=\"${x.slug}.html\"${if x.slug == slug { " aria-current=\"page\"" } else { "" }}>${esc(x.title)}</a>") } }
+    if issues && g.repo != "" { foot.push("<a href=\"${esc(g.repo)}/issues/new\" data-issue=\"${esc(g.repo)}/issues/new\">Report an issue</a>") }
     if !foot.is_empty() { out.push_str("<nav class=\"foot-links\" aria-label=\"More\">${std.text.join(foot, "")}</nav>") }
     if badge { out.push_str("<a class=\"badge\" href=\"https://hemopedia.blooddocs.dev\">${hemopedia.BADGE}</a>") }
     out.push_str("</footer></body></html>\n")
@@ -274,8 +280,9 @@ priv fn site_names(g: Generated, items: str) -> hemopedia.text.Names fails { std
 /// Writes an HTML page next to each Markdown page `generate` wrote into `out`, and their assets.
 /// `build` is where Run sends an example to compile, or "" to leave Run off. `style` is a folder
 /// with a `style.css` that comes after the page's own, and the files it uses, or "". `badge` puts
-/// "Made with hemopedia" in each page's footer.
-pub fn write_html(out: str, g: Generated, build: str, style: str = "", badge: bool = true) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, Failed } {
+/// "Made with hemopedia" in each page's footer, and `issues` a Report an issue link to the project's
+/// GitHub repository.
+pub fn write_html(out: str, g: Generated, build: str, style: str = "", badge: bool = true, issues: bool = true) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, Failed } {
     if style != "" && !std.sys.Fs.exists(std.path.join(style, "style.css"))? { fail Failed { why: "no style.css in $style" } }
     let whole = !g.guides.is_empty()
     let index = std.sys.Fs.read_text(std.path.join(out, INDEX))?
@@ -310,6 +317,6 @@ pub fn write_html(out: str, g: Generated, build: str, style: str = "", badge: bo
         let package = if g.slugs.contains(slug) { title.clone() } else { "" }
         let r = hemopedia.text.render(site, hemopedia.text.Doc { slug: slug.clone(), trusted: whole || slug != OVERVIEW, package }, body)
         let article = if r.html.contains(hemopedia.START) { hemopedia.page(r.html, hemopedia.Options { prefixes: ["$title."], build: build.clone(), assets: "assets/" }) } else { r.html.clone() }
-        write(std.path.join(out, "$slug.html"), shell(g, slug, title, article, r.toc, style != "", badge))?
+        write(std.path.join(out, "$slug.html"), shell(g, slug, title, article, r.toc, style != "", badge, issues))?
     }
 }
