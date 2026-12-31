@@ -8,5 +8,6 @@ Package {
     deps: [
         Dep { name: "bloodroot" }
         Dep { name: "bloodroot.text" }
+        Dep { name: "html", source: .Blood }
     ]
 }

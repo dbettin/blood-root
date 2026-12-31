@@ -13,7 +13,7 @@ pub fn tag_attr(tag: str, name: str) -> str {
     let at = tag.find(key) catch { NotFound => return "" }
     let start = at + key.len()
     let end = tag.find_from("\"", start) catch { NotFound => return "" }
-    unescape(tag[start..end].clone())
+    html.decode_entities(tag[start..end].clone())
 }
 
 /// The tag that opens at `at` in `line`: its name, whether it closes, and the index past its
@@ -82,7 +82,7 @@ pub fn inline_html(line: str) -> str {
     let body = out[indent..out.len()].clone()
     while body.contains("  ") { body = body.replace("  ", " ") }
     body = body.replace("[ ", "[").replace(" ](", "](").replace("[](", "(").replace("()", "").replace("( ", "(")
-    unescape("${out[0..indent]}$body").trim_end()
+    html.decode_entities("${out[0..indent]}$body").trim_end()
 }
 
 /// The text inside `<tag ...>` and `</tag>` in `html`, or "".

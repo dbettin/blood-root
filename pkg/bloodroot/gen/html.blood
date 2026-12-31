@@ -279,10 +279,6 @@ pub fn split_front(md: str) -> (str, str) {
     (title, md[end + 5..md.len()].trim_start())
 }
 
-priv fn esc(s: str) -> str {
-    s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
-}
-
 /// One page of the set, around `article`, its rendered body. `toc` is a guide's headings, and
 /// `styled` says whether the project has a stylesheet of its own. `badge` puts "Made with Bloodroot"
 /// in the footer, and `issues` a link that opens an issue on the project's GitHub repository.
@@ -295,14 +291,14 @@ priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [bloodroot
     let heading = if slug == OVERVIEW { if whole { g.title.clone() } else { "${g.title} API docs" } } else { title.clone() }
     out.push_str("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
     let page_title = if slug == OVERVIEW { heading.clone() } else { "$title · ${g.title} $what" }
-    out.push_str("<title>${esc(page_title)}</title>")
-    if g.about != "" { out.push_str("<meta name=\"description\" content=\"${esc(g.about)}\">") }
+    out.push_str("<title>${html.escape_attr(page_title)}</title>")
+    if g.about != "" { out.push_str("<meta name=\"description\" content=\"${html.escape_attr(g.about)}\">") }
     if brand.card != "" {
         let site = if brand.url.ends_with("/") { brand.url[0..brand.url.len() - 1].clone() } else { brand.url.clone() }
         let at = if slug == OVERVIEW { "$site/" } else { "$site/$slug.html" }
-        out.push_str("<meta property=\"og:type\" content=\"website\"><meta property=\"og:site_name\" content=\"${esc(g.title)}\"><meta property=\"og:title\" content=\"${esc(page_title)}\"><meta property=\"og:url\" content=\"${esc(at)}\">")
-        if g.about != "" { out.push_str("<meta property=\"og:description\" content=\"${esc(g.about)}\">") }
-        out.push_str("<meta property=\"og:image\" content=\"${esc(site)}/assets/card.png\"><meta property=\"og:image:width\" content=\"1200\"><meta property=\"og:image:height\" content=\"630\"><meta name=\"twitter:card\" content=\"summary_large_image\">")
+        out.push_str("<meta property=\"og:type\" content=\"website\"><meta property=\"og:site_name\" content=\"${html.escape_attr(g.title)}\"><meta property=\"og:title\" content=\"${html.escape_attr(page_title)}\"><meta property=\"og:url\" content=\"${html.escape_attr(at)}\">")
+        if g.about != "" { out.push_str("<meta property=\"og:description\" content=\"${html.escape_attr(g.about)}\">") }
+        out.push_str("<meta property=\"og:image\" content=\"${html.escape_attr(site)}/assets/card.png\"><meta property=\"og:image:width\" content=\"1200\"><meta property=\"og:image:height\" content=\"630\"><meta name=\"twitter:card\" content=\"summary_large_image\">")
     }
     // The theme the reader picked with the theme button, else their system's.
     out.push_str("<script>let t; try { t = localStorage.getItem('theme') } catch (e) {} document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')</script>")
@@ -313,9 +309,9 @@ priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [bloodroot
     let guide = slug == OVERVIEW || slug == g.mcp || g.guides.any({ x => x.slug == slug })
     out.push_str("</head>\n<body${if !whole { "" } else if guide { " class=\"has-menu guide\"" } else { " class=\"has-menu\"" }}>")
     out.push_str("<a class=\"skip\" href=\"#main\">Skip to content</a>")
-    out.push_str("<header class=\"top\"><a class=\"brand\" href=\"$OVERVIEW.html\">${if logo { "<img class=\"brand-logo\" src=\"assets/logo.svg\" alt=\"\">" } else { "" }}${esc(g.title)} <span>$what</span></a>")
+    out.push_str("<header class=\"top\"><a class=\"brand\" href=\"$OVERVIEW.html\">${if logo { "<img class=\"brand-logo\" src=\"assets/logo.svg\" alt=\"\">" } else { "" }}${html.escape_attr(g.title)} <span>$what</span></a>")
     out.push_str(SEARCH_BUTTON)
-    if g.repo != "" { out.push_str("<a class=\"code-link\" href=\"${esc(g.repo)}\" aria-label=\"${esc(g.title)} on GitHub\" title=\"${esc(g.title)} on GitHub\">$GITHUB_ICON</a>") }
+    if g.repo != "" { out.push_str("<a class=\"code-link\" href=\"${html.escape_attr(g.repo)}\" aria-label=\"${html.escape_attr(g.title)} on GitHub\" title=\"${html.escape_attr(g.title)} on GitHub\">$GITHUB_ICON</a>") }
     out.push_str("<button class=\"theme-btn\" type=\"button\" aria-label=\"Switch to light theme\">$SUN_ICON</button>")
     if whole {
         out.push_str("<button class=\"menu\" type=\"button\" aria-expanded=\"false\" aria-controls=\"side\">Menu</button>")
@@ -326,18 +322,18 @@ priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [bloodroot
     if whole {
         for x in g.guides {
             if x.foot { continue }
-            out.push_str("<li><a href=\"${x.slug}.html\"${if x.slug == slug { " aria-current=\"page\"" } else { "" }}>${esc(x.title)}</a></li>")
+            out.push_str("<li><a href=\"${x.slug}.html\"${if x.slug == slug { " aria-current=\"page\"" } else { "" }}>${html.escape_attr(x.title)}</a></li>")
         }
         out.push_str("</ul><h2>Packages</h2><ul>")
     }
     for i in 0..g.packages.len() {
         let s = g.slugs[i]
         // A long name breaks after a dot, not inside a word.
-        out.push_str("<li><a href=\"$s.html\"${if s == slug { " aria-current=\"page\"" } else { "" }}>${esc(g.packages[i].name).replace(".", ".<wbr>")}</a></li>")
+        out.push_str("<li><a href=\"$s.html\"${if s == slug { " aria-current=\"page\"" } else { "" }}>${html.escape_attr(g.packages[i].name).replace(".", ".<wbr>")}</a></li>")
     }
     out.push_str("</ul></nav><main id=\"main\">")
     // A README can bring a heading of its own, centered under a logo.
-    if !(whole && slug == OVERVIEW && article.contains("<h1")) { out.push_str("<h1>${esc(heading)}</h1>\n") }
+    if !(whole && slug == OVERVIEW && article.contains("<h1")) { out.push_str("<h1>${html.escape_attr(heading)}</h1>\n") }
     out.push_str(article)
     out.push_str("</main>")
     if whole && guide {
@@ -349,14 +345,14 @@ priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [bloodroot
         }
         out.push_str("</nav>")
     }
-    out.push_str("</div><footer><span>Generated from the source with ${esc(g.version)}.</span>")
+    out.push_str("</div><footer><span>Generated from the source with ${html.escape_attr(g.version)}.</span>")
     let foot: Vec<str> = []
-    for x in g.guides { if x.foot { foot.push("<a href=\"${x.slug}.html\"${if x.slug == slug { " aria-current=\"page\"" } else { "" }}>${esc(x.title)}</a>") } }
-    if issues && g.repo != "" { foot.push("<a href=\"${esc(g.repo)}/issues/new\" data-issue=\"${esc(g.repo)}/issues/new\">Report an issue</a>") }
+    for x in g.guides { if x.foot { foot.push("<a href=\"${x.slug}.html\"${if x.slug == slug { " aria-current=\"page\"" } else { "" }}>${html.escape_attr(x.title)}</a>") } }
+    if issues && g.repo != "" { foot.push("<a href=\"${html.escape_attr(g.repo)}/issues/new\" data-issue=\"${html.escape_attr(g.repo)}/issues/new\">Report an issue</a>") }
     foot.push("<a href=\"${g.mcp}.html\"${if g.mcp == slug { " aria-current=\"page\"" } else { "" }}>MCP server</a>")
     if !foot.is_empty() { out.push_str("<nav class=\"foot-links\" aria-label=\"More\">${std.text.join(foot, "")}</nav>") }
     if badge { out.push_str("<a class=\"badge\" href=\"https://bloodroot.blooddocs.dev\">${bloodroot.BADGE}</a>") }
-    if brand.notice != "" { out.push_str("<p class=\"notice\">${esc(brand.notice)}</p>") }
+    if brand.notice != "" { out.push_str("<p class=\"notice\">${html.escape_attr(brand.notice)}</p>") }
     out.push_str("</footer>$SEARCH_DIALOG</body></html>\n")
     std.text.from_utf8_lossy(out.view_of())
 }

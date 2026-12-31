@@ -41,7 +41,7 @@ pub fn read_members(owner: Item, text: str, docs: Map<str, str>) -> Vec<Item> {
         let rest = line[5..line.len()].clone()
         let plain = if rest.starts_with("r#") { rest[2..rest.len()].clone() } else { rest }
         let n: u64 = 0
-        while n < plain.len() && (is_alnum(plain.byte(n)) || plain.byte(n) == '_') { n += 1 }
+        while n < plain.len() && (std.text.is_ascii_alnum(plain.byte(n)) || plain.byte(n) == '_') { n += 1 }
         let name = plain[0..n].clone()
         let kind = if owner.kind == "service" { "op" } else { "method" }
         out.push(Item { name: "${owner.name}.$name", file: owner.file.clone(), kind, sig: "fn ${owner.name}.$plain", doc: docs.lookup(name) ?? "" })
@@ -134,7 +134,7 @@ pub fn link_refs(doc: str, home: Map<str, str>) -> str {
     while i < b.len() {
         if i + 1 < b.len() && b[i] == '[' && b[i + 1] == '[' {
             let j = i + 2
-            while j < b.len() && (is_alnum(b[j]) || b[j] == '_' || b[j] == '.' || b[j] == '#') { j += 1 }
+            while j < b.len() && (std.text.is_ascii_alnum(b[j]) || b[j] == '_' || b[j] == '.' || b[j] == '#') { j += 1 }
             if j > i + 2 && j + 1 < b.len() && b[j] == ']' && b[j + 1] == ']' {
                 let name = std.text.from_utf8_lossy(b[i + 2..j])
                 if home.get_view(name) is .Some(url) { out.push_str("[`$name`]($url)") } else { out.push_str("`$name`") }
@@ -229,11 +229,11 @@ pub fn group(items: Vec<Item>, page: (Item) -> str, move known: Map<str, str>) -
         if a == "" { continue }
         let url = "$a.html#${bloodroot.anchor(x.name)}"
         let row = "["
-        push_json_str(mut row, x.name)
+        row.push(std.json.encode(x.name))
         row.push(",")
-        push_json_str(mut row, url)
+        row.push(std.json.encode(url))
         row.push(",")
-        push_json_str(mut row, search_text(x))
+        row.push(std.json.encode(search_text(x)))
         row.push("]")
         rows.push(row)
         home.insert(x.name.clone(), url)
@@ -249,7 +249,7 @@ pub fn write_index(out: str, slugs: [str], rows: [str]) needs { std.sys.Fs } fai
     let pages: Vec<str> = []
     for s in slugs {
         let q = ""
-        push_json_str(mut q, s)
+        q.push(std.json.encode(s))
         pages.push(q)
     }
     write(std.path.join(out, "index.json"), "{\"pages\":[${std.text.join(pages, ",")}],\"items\":[${std.text.join(rows.to_vec(), ",")}]}")?
