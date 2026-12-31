@@ -1,0 +1,11 @@
+/// `bloodroot.text`: the text tools Bloodroot is made of. Turns Markdown into HTML with headings,
+/// code blocks and links, highlights Blood code, and finds the names in a page that have docs of
+/// their own. Pure: no capabilities.
+Package {
+    name: "bloodroot.text"
+    src: "."
+    caps: []
+    deps: [
+        Dep { name: "md", source: .Blood }
+    ]
+}

@@ -17,7 +17,7 @@ fn ex_count_rows() needs { std.sys.Stdio } fails { std.sys.IoError, csv.Error } 
 }
 ```
 
-`hemopedia.examples(source, dep)` reads them by item name; put each on its `Item`. On the page the function becomes the program's `main`, with the same `needs` and `fails`.
+`bloodroot.examples(source, dep)` reads them by item name; put each on its `Item`. On the page the function becomes the program's `main`, with the same `needs` and `fails`.
 
 | Button | What it does |
 |---|---|

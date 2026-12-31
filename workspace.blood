@@ -1,7 +1,7 @@
 Workspace {
     members: ["pkg/**"]
     toolchain: "0.0.28"
-    // `hemopedia serve`'s HTTP server needs these. It talks plain HTTP behind a proxy, so the TLS
+    // `bloodroot serve`'s HTTP server needs these. It talks plain HTTP behind a proxy, so the TLS
     // layers stay unused.
     grants: [
         Grant { via: ["http", "schedule"], source: .Blood, caps: [.Clock] }

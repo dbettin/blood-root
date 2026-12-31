@@ -1,0 +1,162 @@
+namespace bloodroot.cli
+
+// `bloodroot serve`: a docs site Bloodroot wrote, over HTTP, with its MCP server at /docs/mcp.
+
+priv const SERVE_USAGE: str = "usage: bloodroot serve [OUT] [--port PORT] [--host NAME]...
+
+Serves the docs site in OUT (default docs/api), which bloodroot wrote, over HTTP: its pages, and
+an MCP server at /docs/mcp with search_api, lookup_api and read_api. Put it behind a proxy that
+adds HTTPS, and pass the MCP address to bloodroot's --mcp-url so the MCP page shows it.
+
+  --port PORT   the port to listen on (default 8000, or $$PORT)
+  --host NAME   a host name readers reach the site by, such as docs.example.com; repeat it for
+                more. With any, it listens on every interface and MCP refuses other names.
+                Without, it listens on 127.0.0.1 only
+"
+
+/// `bloodroot serve`'s settings, from its arguments.
+@derive(Eq, Show)
+pub struct ServeArgs {
+    pub dir: str = "docs/api"
+    pub port: u16 = 8000
+    pub hosts: Vec<str> = []
+}
+
+/// `args` read as `bloodroot serve`'s arguments, or why they can't be: "" when they ask for help.
+/// `env_port` is `$PORT`, which a `--port` overrides.
+pub fn parse_serve(args: [str], env_port: Option<str>) -> Result<ServeArgs, str> {
+    let a = ServeArgs {}
+    let port = env_port.clone() ?? ""
+    let plain: Vec<str> = []
+    let i: u64 = 0
+    while i < args.len() {
+        let x = args[i].clone()
+        if x == "-h" || x == "--help" { return .Err("") }
+        if x == "--port" || x == "--host" {
+            if i + 1 >= args.len() { return .Err("$x needs a value") }
+            if x == "--port" { port = args[i + 1].clone() } else { a.hosts.push(args[i + 1].clone()) }
+            i += 2
+            continue
+        }
+        if x.starts_with("-") { return .Err("unknown flag $x") }
+        plain.push(x)
+        i += 1
+    }
+    if plain.len() > 1 { return .Err("too many arguments") }
+    if plain.len() == 1 { a.dir = plain[0].clone() }
+    if port != "" {
+        let n = std.num.parse_u64(port) catch { std.Malformed { .. } => return .Err("bad port $port"), std.Overflow { .. } => return .Err("bad port $port") }
+        if n == 0 || n > 65535 { return .Err("bad port $port") }
+        a.port = n.to_u16()
+    }
+    .Ok(a)
+}
+
+/// The file a request path names under the site's folder, such as `/index.html` for `/`, or
+/// `.None` for a path that could leave the folder.
+pub fn file_path(path: str) -> Option<str> {
+    if !path.starts_with("/") || path.contains("\\") || path.contains("\u{0}") || path.contains("%") { return .None }
+    for seg in path.split("/") { if seg == ".." || seg == "." { return .None } }
+    if path.ends_with("/") { return .Some("${path}index.html") }
+    let last = path[(path.rfind("/") ?? 0) + 1..path.len()].clone()
+    // `/servers` is the page `servers.html`, as static hosts serve it.
+    if !last.contains(".") { return .Some("$path.html") }
+    .Some(path.clone())
+}
+
+/// The `Content-Type` of a file by its extension.
+pub fn content_type(path: str) -> str {
+    let dot = path.rfind(".") ?? path.len()
+    let ext = std.text.ascii_lower_str(path[dot..path.len()].clone())
+    if ext == ".html" { "text/html; charset=utf-8" }
+    else if ext == ".css" { "text/css; charset=utf-8" }
+    else if ext == ".js" { "text/javascript; charset=utf-8" }
+    else if ext == ".json" { "application/json" }
+    else if ext == ".md" { "text/markdown; charset=utf-8" }
+    else if ext == ".txt" { "text/plain; charset=utf-8" }
+    else if ext == ".svg" { "image/svg+xml" }
+    else if ext == ".png" { "image/png" }
+    else if ext == ".jpg" || ext == ".jpeg" { "image/jpeg" }
+    else if ext == ".webp" { "image/webp" }
+    else if ext == ".gif" { "image/gif" }
+    else if ext == ".woff2" { "font/woff2" }
+    else if ext == ".ico" { "image/x-icon" }
+    else { "application/octet-stream" }
+}
+
+/// The site's files around the MCP endpoint beneath it, which answers `mcp_path`.
+pub layer SiteFiles(move dir: str, move mcp_path: str): http.Exchange needs { http.Exchange, std.sys.Fs } {
+    fn handle(meta: http.RequestMeta, mut req: http.Request, body: http.CompletedBody) -> http.Outcome {
+        let path = std.text.from_utf8_lossy(req.path())
+        if path == mcp_path {
+            // Someone who opens the endpoint in a browser gets the page that explains it.
+            if req.method() == .Get && (req.header("accept") ?? "").contains("text/html") {
+                return .Reply(http.Response.text(302, "").with_header("location", "/${bloodroot.gen.MCP_PAGE}.html"))
+            }
+            return http.Exchange.handle(meta, mut req, body)
+        }
+        if req.method() != .Get && req.method() != .Head { return .Reply(http.Response.text(405, "Method Not Allowed\n").with_header("allow", "GET, HEAD")) }
+        let .Some(file) = file_path(path) else { return .Reply(http.Response.text(404, "Not Found\n")) }
+        let bytes = std.sys.Fs.read("$dir$file") catch { std.sys.IoError { .. } => return .Reply(http.Response.text(404, "Not Found\n")) }
+        .Reply(http.Response.bytes(200, move bytes).with_content_type(content_type(file)))
+    }
+
+    ..
+}
+
+/// `bloodroot serve [OUT]`: serves the site in OUT and its MCP server until the process ends.
+pub fn serve_site(args: [str]) -> u8 needs { std.sys.Host, std.tasks.Tasks, http.SseHub } {
+    let a = match parse_serve(args, std.sys.Env.var("PORT")) {
+        .Ok(a) => a,
+        .Err("") => {
+            std.sys.Stdio.write_out(SERVE_USAGE) ?? ()
+            return 0
+        },
+        .Err(why) => {
+            std.sys.Stdio.eprintln("bloodroot serve: $why\n\n$SERVE_USAGE")
+            return 2
+        },
+    }
+    let dir = if a.dir.ends_with("/") { a.dir[0..a.dir.len() - 1].clone() } else { a.dir.clone() }
+    let api = bloodroot.mcp.empty()
+    let title = try {
+        bloodroot.mcp.add_dir(mut api, dir, "", Map.new())?
+        let .Some(p) = bloodroot.mcp.find_page(api, bloodroot.gen.OVERVIEW) else { return 1 }
+        p.title.clone()
+    } catch {
+        _ => {
+            std.sys.Stdio.eprintln("bloodroot serve: no docs in $dir; write them with `bloodroot PROJECT $dir` first")
+            return 1
+        }
+    }
+    let public = !a.hosts.is_empty()
+    let options = bloody.http.Options { path: bloodroot.gen.MCP_PATH, address: if public { "0.0.0.0" } else { "127.0.0.1" }, allowed_hosts: a.hosts.clone(), workers: 0 }
+    std.sys.Stdio.eprintln("bloodroot serve: $title on ${if public { "every interface" } else { "127.0.0.1" }}:${a.port}, MCP at ${bloodroot.gen.MCP_PATH}")
+    provide {
+        bloodroot.mcp.Server(move api, move title),
+        bloody.http.Hooks.None,
+        bloody.http.Tokens.None,
+        bloody.http.Fanout.None,
+        bloody.http.Listeners.Local,
+        bloody.http.Runner.Pool,
+        bloody.http.Endpoint(options),
+        SiteFiles(move dir, bloodroot.gen.MCP_PATH.clone()),
+        http.WorkerLane.None,
+        http.PipeLane.None,
+        http.Ticker.None,
+    } {
+        try {
+            http.serve_exchange(a.port, http.ServeOptions { addr: if public { http.ANY_ADDR } else { http.LOOPBACK } })?
+            0
+        } catch {
+            std.sys.IoError { kind, path } => {
+                std.sys.Stdio.eprintln("bloodroot serve: cannot serve on :${a.port} ($kind $path)")
+                1
+            },
+            conflict => {
+                std.sys.Stdio.eprintln("bloodroot serve: routes conflict: ${std.text.show(conflict)}")
+                1
+            },
+        }
+    }
+}

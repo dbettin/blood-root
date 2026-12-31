@@ -1,0 +1,43 @@
+namespace bloodroot.gen
+
+// String helpers for the compiler's output.
+
+/// Whether `b` is ASCII whitespace.
+pub fn is_space(b: u8) -> bool {
+    b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == 0x0b || b == 0x0c
+}
+
+/// Whether `b` is an ASCII letter or digit.
+pub fn is_alnum(b: u8) -> bool {
+    std.text.is_ascii_alnum(b)
+}
+
+/// `s.trim()`.
+pub fn trim(s: str) -> str {
+    std.text.from_utf8_lossy(std.bytes.trim_ascii(s))
+}
+
+/// A signature on one line: `r#` dropped, whitespace runs become one space, `( ` and `, )`
+/// closed up, then trimmed.
+pub fn clean_sig(s: str) -> str {
+    let b: [u8] = s.replace("r#", "")
+    let out = std.bytes.Bytes.with_capacity(b.len())
+    let i: u64 = 0
+    while i < b.len() {
+        if is_space(b[i]) {
+            while i < b.len() && is_space(b[i]) { i += 1 }
+            out.push_byte(' ')
+        } else {
+            out.push_byte(b[i])
+            i += 1
+        }
+    }
+    trim(std.text.from_utf8_lossy(out.view_of()).replace("( ", "(").replace(", )", ")"))
+}
+
+/// `s` as a JSON string, as JSON.stringify writes it.
+pub fn push_json_str(mut out: str, s: str) {
+    let raw = std.bytes.Bytes.with_capacity(s.len() + 2)
+    std.json.push_str(mut raw, s)
+    out.push(bloodroot.text.to_text(raw))
+}

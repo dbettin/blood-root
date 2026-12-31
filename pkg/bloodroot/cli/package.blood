@@ -1,0 +1,18 @@
+/// `bloodroot.cli`: the `bloodroot` command. `bloodroot [PROJECT [OUT]]` writes a Blood project's API
+/// docs, `bloodroot mcp [OUT]` serves them to an agent over stdio, and
+/// `bloodroot serve [OUT]` serves the site with its MCP server over HTTP. Run it with
+/// `blood run bloodroot.cli.main -- ARGS`, or build it once with
+/// `blood build bloodroot.cli.main -o bloodroot`. `bloodroot --help` lists the flags.
+Package {
+    name: "bloodroot.cli"
+    src: "."
+    entry: "bloodroot.cli.main"
+    deps: [
+        Dep { name: "bloodroot.gen", caps: [.Env, .Fs, .Process, .Stdio] }
+        Dep { name: "bloodroot.mcp", caps: [.Clock, .Random, .Scheduler] }
+        Dep { name: "bloody", source: .Git { url: "https://github.com/dbettin/bloody-mcp.git", rev: "ae66ca89e521eee839b274a2cc8d16a5178e56eb", path: "pkg/bloody" }, caps: [.Clock, .Random, .Scheduler] }
+        Dep { name: "bloody.http", source: .Git { url: "https://github.com/dbettin/bloody-mcp.git", rev: "ae66ca89e521eee839b274a2cc8d16a5178e56eb", path: "pkg/bloody/http" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "bloody.stdio", source: .Git { url: "https://github.com/dbettin/bloody-mcp.git", rev: "ae66ca89e521eee839b274a2cc8d16a5178e56eb", path: "pkg/bloody/stdio" }, caps: [.Clock, .Process, .Random, .Scheduler, .Stdio] }
+    ]
+}
