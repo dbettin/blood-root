@@ -3,8 +3,8 @@ namespace bloodroot.gen
 // The generated Markdown as a folder of HTML pages that open from disk or any static host, like
 // `cargo doc`'s: a sidebar of packages, a search over every item, and Bloodroot's cards.
 
-/// The page shell's stylesheet: the docs site's colors and type, dark unless the reader's system
-/// asks for light.
+/// The page shell's stylesheet: the docs site's colors and type, in the reader's system theme until
+/// they pick one with the theme button.
 pub const SHELL_CSS: str = r##"/* bloodroot.gen: the page around bloodroot's cards. */
 :root {
   --mono: "OpenMono Kinky", ui-monospace, "SF Mono", Menlo, Consolas, monospace; --sans: var(--mono); --cond: "OpenMono Cond", var(--mono);
@@ -87,6 +87,8 @@ main img { max-width: 100%; }
 .code-link { display: flex; padding: 4px; color: var(--ink-2); }
 .code-link:hover { color: var(--ink); }
 .code-link svg { display: block; }
+.theme-btn { display: grid; place-items: center; padding: 6px; background: none; border: 0; color: var(--ink-2); cursor: pointer; }
+.theme-btn:hover { color: var(--ink); }
 .side ul + h2 { margin-top: 24px; }
 .toc { display: none; }
 .guide main > :is(p, ul, ol, h2, h3, blockquote, aside) { max-width: 78ch; }
@@ -134,6 +136,37 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 /// The search box's script. It reads `window.bloodrootIndex`, which assets/search.js sets: rows of
 /// name, URL and search text.
 pub const SHELL_JS: str = r##"(() => {
+  // The theme button switches light and dark and remembers the choice; until then the page follows
+  // the system's theme, also when it changes. The button's name says what pressing it does.
+  const theme = document.querySelector('.theme-btn'), root = document.documentElement;
+  // A README's <picture> picks its dark or light image by the page's theme, not the system's.
+  const themeLabel = () => {
+    const dark = root.dataset.theme !== 'light';
+    theme?.setAttribute('aria-label', `Switch to ${dark ? 'light' : 'dark'} theme`);
+    for (const s of document.querySelectorAll('picture source[media*="prefers-color-scheme"], picture source[data-media]')) {
+      const img = s.parentNode.querySelector('img');
+      if (!img) continue;
+      s.dataset.media ??= s.media;
+      img.dataset.src ??= img.getAttribute('src');
+      // Browsers keep the image they first chose, so the img gets the right one and the source is off.
+      s.media = 'not all';
+      img.src = s.dataset.media.includes('dark') === dark ? s.srcset.split(/[\s,]/)[0] : img.dataset.src;
+    }
+  };
+  themeLabel();
+  theme?.addEventListener('click', () => {
+    const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+    root.dataset.theme = next;
+    try { localStorage.setItem('theme', next) } catch {}
+    themeLabel();
+  });
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
+    let picked = null;
+    try { picked = localStorage.getItem('theme') } catch {}
+    if (picked) return;
+    root.dataset.theme = e.matches ? 'light' : 'dark';
+    themeLabel();
+  });
   // Report an issue opens a new issue with the page's address in it.
   for (const a of document.querySelectorAll('a[data-issue]')) {
     const at = location.href.length > 2000 ? location.origin + location.pathname : location.href;
@@ -219,6 +252,8 @@ priv const SEARCH_BUTTON: str = r##"<button class="search-btn" type="button" ari
 priv const SEARCH_DIALOG: str = r##"<div class="search" hidden><div class="search-panel" role="dialog" aria-modal="true" aria-label="Search"><input type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false"><ol class="search-results"></ol><div class="search-hint"><kbd>↑</kbd><kbd>↓</kbd> move <kbd>↵</kbd> open <kbd>esc</kbd> close</div></div></div>"##
 
 /// GitHub's mark, from Octicons (MIT), for the header's link to the repository.
+/// The theme button's sun, the same as the Blood docs'.
+priv const SUN_ICON: str = r##"<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>"##
 priv const GITHUB_ICON: str = r##"<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>"##
 
 /// What a site shows of its own beyond its stylesheet. Each is "" to leave it out.
@@ -269,7 +304,8 @@ priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [bloodroot
         if g.about != "" { out.push_str("<meta property=\"og:description\" content=\"${esc(g.about)}\">") }
         out.push_str("<meta property=\"og:image\" content=\"${esc(site)}/assets/card.png\"><meta property=\"og:image:width\" content=\"1200\"><meta property=\"og:image:height\" content=\"630\"><meta name=\"twitter:card\" content=\"summary_large_image\">")
     }
-    out.push_str("<script>if (matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.dataset.theme = 'light'</script>")
+    // The theme the reader picked with the theme button, else their system's.
+    out.push_str("<script>let t; try { t = localStorage.getItem('theme') } catch (e) {} document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')</script>")
     out.push_str("<link rel=\"stylesheet\" href=\"assets/fonts.css\"><link rel=\"stylesheet\" href=\"assets/shell.css\"><script src=\"assets/search.js\" defer></script><script src=\"assets/shell.js\" defer></script>")
     if logo { out.push_str("<link rel=\"icon\" href=\"assets/logo.svg\" type=\"image/svg+xml\">") }
     if styled { out.push_str("<link rel=\"stylesheet\" href=\"assets/style/style.css\">") }
@@ -280,6 +316,7 @@ priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [bloodroot
     out.push_str("<header class=\"top\"><a class=\"brand\" href=\"$OVERVIEW.html\">${if logo { "<img class=\"brand-logo\" src=\"assets/logo.svg\" alt=\"\">" } else { "" }}${esc(g.title)} <span>$what</span></a>")
     out.push_str(SEARCH_BUTTON)
     if g.repo != "" { out.push_str("<a class=\"code-link\" href=\"${esc(g.repo)}\" aria-label=\"${esc(g.title)} on GitHub\" title=\"${esc(g.title)} on GitHub\">$GITHUB_ICON</a>") }
+    out.push_str("<button class=\"theme-btn\" type=\"button\" aria-label=\"Switch to light theme\">$SUN_ICON</button>")
     if whole {
         out.push_str("<button class=\"menu\" type=\"button\" aria-expanded=\"false\" aria-controls=\"side\">Menu</button>")
     }
