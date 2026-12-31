@@ -20,6 +20,7 @@ OUT/index.html in a browser. OUT must be new, empty, or an earlier output.
   --build URL      where Run sends an example to compile, such as a docs site's /api/build;
                    without it examples have no Run button
   --no-badge       leave the Made with hemopedia badge out of the footer
+  --no-issues      leave the footer's Report an issue link out; it opens a new issue on --repo
   --markdown       write only the Markdown, index.json and llms.txt
 "
 
@@ -37,6 +38,7 @@ pub struct Args {
     pub foot: Vec<str> = []
     pub style: str = ""
     pub badge: bool = true
+    pub issues: bool = true
 }
 
 /// `args` read as the command's arguments, or why they can't be: "" when they ask for help.
@@ -52,6 +54,8 @@ pub fn parse_args(args: [str]) -> Result<Args, str> {
             a.markdown = true
         } else if x == "--no-badge" {
             a.badge = false
+        } else if x == "--no-issues" {
+            a.issues = false
         } else if x == "--repo" || x == "--rev" || x == "--examples" || x == "--build" || x == "--guide" || x == "--foot" || x == "--style" {
             if i + 1 >= args.len() { return .Err("$x needs a value") }
             let v = args[i + 1].clone()
@@ -101,7 +105,7 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, st
         let repo = repo_url(a.repo, a.project)
         let rev = a.rev.clone() ?? (if repo == "" { "" } else { git(["rev-parse", "HEAD"], a.project) })
         let g = generate(a.project, a.out, Options { repo, rev, examples: a.examples.clone(), known: Map.new(), guides: a.guides.clone(), foot: a.foot.clone() })?
-        if !a.markdown { write_html(a.out, g, a.build, a.style, a.badge)? }
+        if !a.markdown { write_html(a.out, g, a.build, a.style, a.badge, a.issues)? }
         let total: u64 = 0
         for n in g.counts { total += n }
         let open = if a.markdown { "$OVERVIEW.md" } else { "$OVERVIEW.html" }

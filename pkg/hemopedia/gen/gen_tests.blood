@@ -78,6 +78,8 @@ test "the command's arguments" {
     assert parse_args(["--nope"]) == .Err("unknown flag --nope")
     let .Ok(b) = parse_args(["--no-badge"]) else { assert false; return }
     assert got.badge && !b.badge
+    let .Ok(c) = parse_args(["--no-issues"]) else { assert false; return }
+    assert got.issues && !c.issues && c.badge
 }
 
 /// `x`'s card as the package site builds a community page: the Markdown is the site's, so it's
