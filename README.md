@@ -26,7 +26,7 @@ You need Blood 0.0.28, Clang 16 or later, and Git. Clone this repository and bui
 
 ```sh
 git clone https://github.com/dbettin/hemopedia && cd hemopedia
-blood pkg fetch && blood build hemopedia_cli.main -o hemopedia
+blood pkg fetch && blood build hemopedia.cli.main -o hemopedia
 ```
 
 `blood pkg add` can't install it, because Blood doesn't let a package you add open files or run programs on its own. Copy the `hemopedia` file anywhere on your `PATH`.

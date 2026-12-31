@@ -1,4 +1,4 @@
-namespace hemopedia_cli
+namespace hemopedia.cli
 
 test "a request path stays inside the site's folder" {
     assert file_path("/") == .Some("/index.html")

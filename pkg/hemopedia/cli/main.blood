@@ -1,4 +1,4 @@
-namespace hemopedia_cli
+namespace hemopedia.cli
 
 priv const MCP_USAGE: str = "usage: hemopedia mcp [OUT]\n\nServes the API docs in OUT (default docs/api), which hemopedia wrote, to an MCP client over\nstdin and stdout: search_api, lookup_api and read_api.\n"
 

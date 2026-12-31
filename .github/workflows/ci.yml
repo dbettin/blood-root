@@ -35,6 +35,6 @@ jobs:
 
       - name: Build the command and document this repository with it
         run: |
-          blood build hemopedia_cli.main -o hemopedia
+          blood build hemopedia.cli.main -o hemopedia
           ./hemopedia . "$RUNNER_TEMP/site"
           test -s "$RUNNER_TEMP/site/index.html"

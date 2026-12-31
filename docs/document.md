@@ -4,7 +4,7 @@ Build the command once from [its repository](https://github.com/dbettin/hemopedi
 
 ```sh
 git clone https://github.com/dbettin/hemopedia && cd hemopedia
-blood pkg fetch && blood build hemopedia_cli.main -o hemopedia
+blood pkg fetch && blood build hemopedia.cli.main -o hemopedia
 ./hemopedia ../mylib
 ```
 

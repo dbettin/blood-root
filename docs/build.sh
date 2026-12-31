@@ -6,7 +6,7 @@ set -eu
 cd "$(dirname "$0")/.."
 if [ -z "${HEMOPEDIA:-}" ]; then
   blood pkg fetch >/dev/null
-  blood build hemopedia_cli.main -o hemopedia >/dev/null
+  blood build hemopedia.cli.main -o hemopedia >/dev/null
   HEMOPEDIA=./hemopedia
 fi
 "$HEMOPEDIA" . "${1:-site}" --repo https://github.com/dbettin/hemopedia ${REV:+--rev "$REV"} \

@@ -1,6 +1,6 @@
 namespace hemopedia.gen
 
-// What the `hemopedia` command does; `hemopedia_cli` runs it.
+// What the `hemopedia` command does; `hemopedia.cli` runs it.
 
 priv const USAGE: str = "usage: hemopedia [PROJECT [OUT]] [--repo URL] [--rev REV] [--guide FILE]... [--foot FILE]... [--style DIR] [--logo FILE] [--notice TEXT] [--card PNG --url URL] [--examples DIR] [--build URL] [--mcp-url URL] [--markdown]
        hemopedia mcp [OUT]

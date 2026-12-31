@@ -1,4 +1,4 @@
-namespace hemopedia_cli
+namespace hemopedia.cli
 
 // `hemopedia serve`: a docs site hemopedia wrote, over HTTP, with its MCP server at /docs/mcp.
 
