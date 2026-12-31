@@ -109,6 +109,7 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 .foot-links { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-right: auto; }
 .foot-links a { color: var(--ink-2); text-decoration: none; }
 .foot-links a:hover, .foot-links a[aria-current] { color: var(--ink); }
+.notice { flex-basis: 100%; order: 1; margin: 0; font-size: 12px; }
 .badge { display: block; }
 .badge svg { display: block; }
 .badge:hover svg { filter: brightness(1.12); }
@@ -220,6 +221,19 @@ priv const SEARCH_DIALOG: str = r##"<div class="search" hidden><div class="searc
 /// GitHub's mark, from Octicons (MIT), for the header's link to the repository.
 priv const GITHUB_ICON: str = r##"<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>"##
 
+/// What a site shows of its own beyond its stylesheet. Each is "" to leave it out.
+@derive(Eq, Show)
+pub struct Brand {
+    /// An SVG file shown before the project's name in the header and as the pages' icon.
+    pub logo: str = ""
+    /// A line of text at the bottom of every page's footer, such as a trademark notice.
+    pub notice: str = ""
+    /// A 1200 by 630 PNG that link previews show, from `og:image`. It needs `url`.
+    pub card: str = ""
+    /// The site's address, such as `https://example.com`, for the card's absolute links.
+    pub url: str = ""
+}
+
 /// A Markdown page's title and its body without the front matter.
 pub fn split_front(md: str) -> (str, str) {
     if !md.starts_with("---\n") { return ("", md.clone()) }
@@ -236,16 +250,25 @@ priv fn esc(s: str) -> str {
 
 /// One page of the set, around `article`, its rendered body. `toc` is a guide's headings, and
 /// `styled` says whether the project has a stylesheet of its own. `badge` puts "Made with hemopedia"
-/// in the footer, `issues` a link that opens an issue on the project's GitHub repository, and `logo`
-/// shows assets/logo.svg before the name and as the tab's icon.
-priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [hemopedia.text.TocEntry], styled: bool, badge: bool = true, issues: bool = true, logo: bool = false) -> str {
+/// in the footer, and `issues` a link that opens an issue on the project's GitHub repository.
+priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [hemopedia.text.TocEntry], styled: bool, badge: bool = true, issues: bool = true, brand: Brand = Brand {}) -> str {
+    let logo = brand.logo != ""
     let out = std.bytes.Bytes.with_capacity(article.len() + 4096)
     // With guides the set is the project's whole site, not only its API.
     let whole = !g.guides.is_empty()
     let what = if whole { "docs" } else { "API docs" }
     let heading = if slug == OVERVIEW { if whole { g.title.clone() } else { "${g.title} API docs" } } else { title.clone() }
     out.push_str("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
-    out.push_str("<title>${esc(if slug == OVERVIEW { heading.clone() } else { "$title · ${g.title} $what" })}</title>")
+    let page_title = if slug == OVERVIEW { heading.clone() } else { "$title · ${g.title} $what" }
+    out.push_str("<title>${esc(page_title)}</title>")
+    if g.about != "" { out.push_str("<meta name=\"description\" content=\"${esc(g.about)}\">") }
+    if brand.card != "" {
+        let site = if brand.url.ends_with("/") { brand.url[0..brand.url.len() - 1].clone() } else { brand.url.clone() }
+        let at = if slug == OVERVIEW { "$site/" } else { "$site/$slug.html" }
+        out.push_str("<meta property=\"og:type\" content=\"website\"><meta property=\"og:site_name\" content=\"${esc(g.title)}\"><meta property=\"og:title\" content=\"${esc(page_title)}\"><meta property=\"og:url\" content=\"${esc(at)}\">")
+        if g.about != "" { out.push_str("<meta property=\"og:description\" content=\"${esc(g.about)}\">") }
+        out.push_str("<meta property=\"og:image\" content=\"${esc(site)}/assets/card.png\"><meta property=\"og:image:width\" content=\"1200\"><meta property=\"og:image:height\" content=\"630\"><meta name=\"twitter:card\" content=\"summary_large_image\">")
+    }
     out.push_str("<script>if (matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.dataset.theme = 'light'</script>")
     out.push_str("<link rel=\"stylesheet\" href=\"assets/fonts.css\"><link rel=\"stylesheet\" href=\"assets/shell.css\"><script src=\"assets/search.js\" defer></script><script src=\"assets/shell.js\" defer></script>")
     if logo { out.push_str("<link rel=\"icon\" href=\"assets/logo.svg\" type=\"image/svg+xml\">") }
@@ -296,6 +319,7 @@ priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [hemopedia
     foot.push("<a href=\"${g.mcp}.html\"${if g.mcp == slug { " aria-current=\"page\"" } else { "" }}>MCP server</a>")
     if !foot.is_empty() { out.push_str("<nav class=\"foot-links\" aria-label=\"More\">${std.text.join(foot, "")}</nav>") }
     if badge { out.push_str("<a class=\"badge\" href=\"https://hemopedia.blooddocs.dev\">${hemopedia.BADGE}</a>") }
+    if brand.notice != "" { out.push_str("<p class=\"notice\">${esc(brand.notice)}</p>") }
     out.push_str("</footer>$SEARCH_DIALOG</body></html>\n")
     std.text.from_utf8_lossy(out.view_of())
 }
@@ -324,11 +348,12 @@ priv fn site_names(g: Generated, items: str) -> hemopedia.text.Names fails { std
 /// `build` is where Run sends an example to compile, or "" to leave Run off. `style` is a folder
 /// with a `style.css` that comes after the page's own, and the files it uses, or "". `badge` puts
 /// "Made with hemopedia" in each page's footer, and `issues` a Report an issue link to the project's
-/// GitHub repository. `logo` is an SVG file shown before the project's name and as the pages' icon,
-/// or "".
-pub fn write_html(out: str, g: Generated, build: str, style: str = "", badge: bool = true, issues: bool = true, logo: str = "") needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, Failed } {
+/// GitHub repository. `brand` holds the site's logo, footer notice and social card.
+pub fn write_html(out: str, g: Generated, build: str, style: str = "", badge: bool = true, issues: bool = true, brand: Brand = Brand {}) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, Failed } {
     if style != "" && !std.sys.Fs.exists(std.path.join(style, "style.css"))? { fail Failed { why: "no style.css in $style" } }
-    if logo != "" && !logo.ends_with(".svg") { fail Failed { why: "--logo must be an SVG file: $logo" } }
+    if brand.logo != "" && !brand.logo.ends_with(".svg") { fail Failed { why: "--logo must be an SVG file: ${brand.logo}" } }
+    if brand.card != "" && !brand.card.ends_with(".png") { fail Failed { why: "--card must be a PNG file: ${brand.card}" } }
+    if brand.card != "" && !brand.url.starts_with("https://") { fail Failed { why: "--card needs --url, the site's https:// address" } }
     let whole = !g.guides.is_empty()
     let index = std.sys.Fs.read_text(std.path.join(out, INDEX))?
     let rows = index.find("\"items\":") ?? index.len()
@@ -354,7 +379,8 @@ pub fn write_html(out: str, g: Generated, build: str, style: str = "", badge: bo
     write(std.path.join(assets, "shell.js"), SHELL_JS)?
     write(std.path.join(assets, "search.js"), "window.hemopediaIndex = $items;\n")?
     if style != "" { copy_tree(style, std.path.join(assets, "style"))? }
-    if logo != "" { write(std.path.join(assets, "logo.svg"), std.sys.Fs.read_text(logo)?)? }
+    if brand.logo != "" { write(std.path.join(assets, "logo.svg"), std.sys.Fs.read_text(brand.logo)?)? }
+    if brand.card != "" { let _ = std.sys.Fs.copy_file(brand.card, std.path.join(assets, "card.png"))? }
     let all: Vec<str> = [OVERVIEW]
     for x in g.guides { all.push(x.slug.clone()) }
     for s in g.slugs { all.push(s.clone()) }
@@ -365,6 +391,6 @@ pub fn write_html(out: str, g: Generated, build: str, style: str = "", badge: bo
         let package = if g.slugs.contains(slug) { title.clone() } else { "" }
         let r = hemopedia.text.render(site, hemopedia.text.Doc { slug: slug.clone(), trusted: whole || slug != OVERVIEW, package }, body)
         let article = if r.html.contains(hemopedia.START) { hemopedia.page(r.html, hemopedia.Options { prefixes: ["$title."], build: build.clone(), assets: "assets/" }) } else { r.html.clone() }
-        write(std.path.join(out, "$slug.html"), shell(g, slug, title, article, r.toc, style != "", badge, issues, logo != ""))?
+        write(std.path.join(out, "$slug.html"), shell(g, slug, title, article, r.toc, style != "", badge, issues, brand))?
     }
 }
