@@ -9,7 +9,7 @@ if [ -z "${BLOODROOT:-}" ]; then
   blood build bloodroot.cli.main -o bloodroot >/dev/null
   BLOODROOT=./bloodroot
 fi
-"$BLOODROOT" . "${1:-site}" --repo https://github.com/dbettin/blood-root ${REV:+--rev "$REV"} \
+"$BLOODROOT" . "${1:-site}" --repo https://github.com/dbettin/blood-root --title Bloodroot ${REV:+--rev "$REV"} \
   --guide docs/document.md --guide docs/guides.md --guide docs/agents.md \
   --guide docs/layout.md --guide docs/examples.md --guide docs/badge.md \
   --logo docs/assets/logo.svg --mcp-url https://bloodroot.blooddocs.dev/docs/mcp

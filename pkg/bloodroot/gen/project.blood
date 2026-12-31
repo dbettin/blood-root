@@ -32,6 +32,9 @@ pub struct Options {
     /// The docs' hosted MCP endpoint, such as `https://example.com/docs/mcp`, for the MCP page;
     /// "" when only `bloodroot mcp` on the reader's machine serves them.
     pub mcp_url: str = ""
+    /// The project's name on its pages, such as `Bloodroot`; "" names it after its root package,
+    /// else its repository, else its first package.
+    pub title: str = ""
 }
 
 /// A package of a project: its folder from the project root ("" for the root), its manifest name
@@ -45,7 +48,8 @@ pub struct Package {
 
 /// What `generate` wrote.
 pub struct Generated {
-    /// The project's name: its root package, else its repository's name, else its first package's.
+    /// The project's name: `Options.title`, else its root package, else its repository's name, else its
+    /// first package's.
     pub title: str
     /// What the README's first paragraph says, or "".
     pub about: str
@@ -269,7 +273,7 @@ pub fn generate(root: str, out: str, o: Options) -> Generated needs { std.sys.Fs
     let files: Vec<str> = []
     let readme = if has_readme { page_markdown(std.sys.Fs.read_text(readme_path)?, "", o, pages, mut files) } else { "" }
     let repo_path = github_path(o.repo)
-    let title = if packages[0].dir == "" { packages[0].name.clone() } else if repo_path != "" { repo_path.split("/")[1].clone() } else { packages[0].name.split(".")[0].clone() }
+    let title = if o.title != "" { o.title.clone() } else if packages[0].dir == "" { packages[0].name.clone() } else if repo_path != "" { repo_path.split("/")[1].clone() } else { packages[0].name.split(".")[0].clone() }
     let about = first_paragraph(readme)
 
     clear_output(out)?
