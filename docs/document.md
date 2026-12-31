@@ -1,9 +1,9 @@
 # Document a project
 
-Build the command once from [its repository](https://github.com/dbettin/bloodroot), then run it on your project:
+Build the command once from [its repository](https://github.com/dbettin/blood-root), then run it on your project:
 
 ```sh
-git clone https://github.com/dbettin/bloodroot && cd bloodroot
+git clone https://github.com/dbettin/blood-root && cd blood-root
 blood pkg fetch && blood build bloodroot.cli.main -o bloodroot
 ./bloodroot ../mylib
 ```

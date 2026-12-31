@@ -25,7 +25,7 @@ Point `bloodroot` at a project and it writes a page for each package. Every publ
 You need Blood 0.0.28, Clang 16 or later, and Git. Clone this repository and build the command:
 
 ```sh
-git clone https://github.com/dbettin/bloodroot && cd bloodroot
+git clone https://github.com/dbettin/blood-root && cd blood-root
 blood pkg fetch && blood build bloodroot.cli.main -o bloodroot
 ```
 
@@ -57,7 +57,7 @@ Every page ends with a small badge that links back here. `--no-badge` leaves it 
 To show it in a README, paste this. Its words are white on GitHub's dark theme and black on the light one:
 
 ```html
-<a href="https://bloodroot.blooddocs.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/dbettin/bloodroot/main/docs/assets/made-with-bloodroot-dark.svg"><img src="https://raw.githubusercontent.com/dbettin/bloodroot/main/docs/assets/made-with-bloodroot.svg" height="32" alt="Made with Bloodroot"></picture></a>
+<a href="https://bloodroot.blooddocs.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/dbettin/blood-root/main/docs/assets/made-with-bloodroot-dark.svg"><img src="https://raw.githubusercontent.com/dbettin/blood-root/main/docs/assets/made-with-bloodroot.svg" height="32" alt="Made with Bloodroot"></picture></a>
 ```
 
 ## Serve the docs to an agent
@@ -89,7 +89,7 @@ These packages can be added to your own project:
 | `bloodroot.mcp` | Tools that search and read the pages, for a [Bloody MCP](https://github.com/dbettin/bloody-mcp) server |
 
 ```sh
-blood pkg add github:dbettin/bloodroot --branch=main --path=pkg/bloodroot --name=bloodroot
+blood pkg add github:dbettin/blood-root --branch=main --path=pkg/bloodroot --name=bloodroot
 ```
 
 ## License

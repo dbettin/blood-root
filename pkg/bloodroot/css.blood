@@ -2,7 +2,7 @@ namespace bloodroot
 
 /// The stylesheet `page`'s HTML needs, as `assets/bloodroot.css`. It reads the site's colors and
 /// fonts (`--panel`, `--ink`, `--mono`, `--sans` and the like) and falls back to dark ones.
-pub const CSS: str = r##"/* bloodroot: API reference pages. https://github.com/dbettin/bloodroot */
+pub const CSS: str = r##"/* bloodroot: API reference pages. https://github.com/dbettin/blood-root */
 :root {
   --bd-bg: var(--bg, #0a0a0a); --bd-card: var(--panel, #141414); --bd-well: var(--code-bg, var(--bg-2, #0f0f0f)); --bd-chip: var(--panel-2, #1a1a1a);
   --bd-line: var(--line, #242424); --bd-line-2: var(--line-2, #333);

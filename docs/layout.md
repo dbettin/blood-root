@@ -1,7 +1,7 @@
 # Use the layout on your own pages
 
 ```sh
-blood pkg add github:dbettin/bloodroot --branch=main --path=pkg/bloodroot --name=bloodroot
+blood pkg add github:dbettin/blood-root --branch=main --path=pkg/bloodroot --name=bloodroot
 ```
 
 It needs no capabilities. Its dependency `bloodroot.text` comes from the same repository.
