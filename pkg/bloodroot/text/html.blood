@@ -1,43 +1,7 @@
 namespace bloodroot.text
 
-// Escaping and text clean-up, each matching the JavaScript one-liner it replaces.
-
-/// Appends `s` with `& < > "` escaped.
-pub fn push_esc(mut out: std.bytes.Bytes, s: [u8]) {
-    let seg: u64 = 0
-    for i in 0..s.len() {
-        let b = s[i]
-        let rep: str = if b == '&' { "&amp;" } else if b == '<' { "&lt;" } else if b == '>' { "&gt;" } else if b == '"' { "&quot;" } else { "" }
-        if rep != "" {
-            out.push_bytes(s[seg..i])
-            out.push_str(rep)
-            seg = i + 1
-        }
-    }
-    out.push_bytes(s[seg..])
-}
-
-/// `esc(s)` as a `str`.
-pub fn esc(s: str) -> str {
-    let out = std.bytes.Bytes.new()
-    push_esc(mut out, s)
-    to_text(out)
-}
-
-/// Appends text the way marked escapes it: `& < > " '`.
-pub fn push_text(mut out: std.bytes.Bytes, s: [u8]) {
-    let seg: u64 = 0
-    for i in 0..s.len() {
-        let b = s[i]
-        let rep: str = if b == '&' { "&amp;" } else if b == '<' { "&lt;" } else if b == '>' { "&gt;" } else if b == '"' { "&quot;" } else if b == '\'' { "&#39;" } else { "" }
-        if rep != "" {
-            out.push_bytes(s[seg..i])
-            out.push_str(rep)
-            seg = i + 1
-        }
-    }
-    out.push_bytes(s[seg..])
-}
+// Text clean-up, each matching the JavaScript one-liner it replaces. Escaping and entity
+// decoding come from Blood's `html` package.
 
 /// The bytes of `b` as text. Every builder here appends whole UTF-8 sequences.
 pub fn to_text(b: std.bytes.Bytes) -> str {
@@ -112,36 +76,19 @@ pub fn strip_links(html: [u8]) -> str {
     to_text(out)
 }
 
-priv fn replace_all(s: [u8], from: [u8], to: [u8]) -> std.bytes.Bytes {
-    let out = std.bytes.Bytes.with_capacity(s.len())
-    let at: u64 = 0
-    loop {
-        let hit = bloodroot.text.find_from(s, at, from)
-        out.push_bytes(s[at..hit])
-        if hit >= s.len() { break }
-        out.push_bytes(to)
-        at = hit + from.len()
-    }
-    out
-}
-
-/// Text for the search index: tags become spaces, four entities are decoded, blank runs
-/// collapse to one space and the ends are trimmed.
-pub fn plain(html: [u8]) -> str {
-    let a = std.bytes.Bytes.with_capacity(html.len())
+/// Text for the search index: tags become spaces, entities are decoded, blank runs collapse to
+/// one space and the ends are trimmed.
+pub fn plain(page: [u8]) -> str {
+    let a = std.bytes.Bytes.with_capacity(page.len())
     let i: u64 = 0
-    while i < html.len() {
-        let e = tag_end(html, i)
+    while i < page.len() {
+        let e = tag_end(page, i)
         if e > 0 { a.push_byte(' '); i = e; continue }
-        a.push_byte(html[i])
+        a.push_byte(page[i])
         i += 1
     }
-    let b = replace_all(a.view_of(), b"&lt;", b"<")
-    let c = replace_all(b.view_of(), b"&gt;", b">")
-    let q = replace_all(c.view_of(), b"&#39;", b"'")
-    let d = replace_all(q.view_of(), b"&amp;", b"&")
-    let e = replace_all(d.view_of(), b"&quot;", b"\"")
-    let s = e.view_of()
+    let decoded = html.decode_entities(to_text(a))
+    let s: [u8] = decoded
     let out = std.bytes.Bytes.with_capacity(s.len())
     i = 0
     while i < s.len() {
@@ -192,9 +139,4 @@ pub fn uri_component(s: [u8]) -> str {
         }
     }
     to_text(out)
-}
-
-/// Appends `s` as JSON.stringify writes a string.
-pub fn push_json_str(mut out: std.bytes.Bytes, s: [u8]) {
-    std.json.push_str_bytes(mut out, s)
 }

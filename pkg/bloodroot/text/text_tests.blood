@@ -1,0 +1,12 @@
+namespace bloodroot.text
+
+test "find_from and starts_at take offsets past the end" {
+    let s: [u8] = b"<p>a</p>"
+    assert find_from(s, 1, b"</p>") == 4
+    assert find_from(s, 4, b"</p>") == 4
+    assert find_from(s, 5, b"</p>") == s.len()
+    assert find_from(s, s.len() + 5, b"</p>") == s.len()
+    assert starts_at(s, 4, b"</p>")
+    assert !starts_at(s, 6, b"</p>")
+    assert !starts_at(s, s.len() + 1, b"")
+}

@@ -52,29 +52,20 @@ pub fn trim_str(s: str) -> str {
 
 /// Whether `b` is a JavaScript regex word character, `[A-Za-z0-9_]`.
 pub fn is_word(b: u8) -> bool {
-    (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '_'
+    std.text.is_ascii_alnum(b) || b == '_'
 }
 
-/// Whether `s[at..]` starts with `pre`.
+/// Whether `s[at..]` starts with `pre`. False when `at` is past the end.
 pub fn starts_at(s: [u8], at: u64, pre: [u8]) -> bool {
-    if at + pre.len() > s.len() { return false }
-    for i in 0..pre.len() {
-        if s[at + i] != pre[i] { return false }
-    }
-    true
+    at <= s.len() && std.bytes.starts_with(s[at..], pre)
 }
 
-/// The first offset at or after `from` where `pat` starts, or `s.len()`.
+/// The first offset at or after `from` where `pat` starts, or `s.len()`. Unlike
+/// `std.bytes.find`, `from` may be past the end.
 pub fn find_from(s: [u8], from: u64, pat: [u8]) -> u64 {
     if pat.len() == 0 { return from }
-    let at = from
-    while at + pat.len() <= s.len() {
-        let hit = std.bytes.find_byte(s, at, s.len(), pat[0])
-        if hit + pat.len() > s.len() { return s.len() }
-        if starts_at(s, hit, pat) { return hit }
-        at = hit + 1
-    }
-    s.len()
+    if from >= s.len() { return s.len() }
+    std.bytes.find(s, from, s.len(), pat)
 }
 
 /// The scalar at `at` in UTF-8 `s` and its byte length. Malformed bytes read as one byte each.

@@ -67,11 +67,6 @@ priv fn kind_of(id: str) -> str {
     }
 }
 
-/// `s` with HTML's character references for `&<>"'` turned back into characters.
-priv fn unescape(s: str) -> str {
-    s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&")
-}
-
 /// The text of some HTML: tags dropped, references unescaped.
 priv fn text_of(h: [u8]) -> str {
     let out = std.bytes.Bytes.with_capacity(h.len())
@@ -84,7 +79,7 @@ priv fn text_of(h: [u8]) -> str {
             i += 1
         }
     }
-    unescape(std.text.from_utf8_lossy(out.view_of()))
+    html.decode_entities(std.text.from_utf8_lossy(out.view_of()))
 }
 
 /// `html` without its `<a>` tags, for a `<summary>`, which a link inside would fight for focus.
@@ -195,17 +190,17 @@ priv fn split_sig(body: str) -> (str, str) {
 }
 
 priv fn push_example(mut out: std.bytes.Bytes, e: Ex, build: str) {
-    let main = unescape(e.main)
-    out.push_str("<div class=\"bd-ex\" data-main=\"${attr_escape(main)}\"")
-    if e.dep != "" { out.push_str(" data-dep=\"${attr_escape(e.dep)}\"") }
-    let add = if e.add != "" { unescape(e.add) } else { "blood pkg add ${e.dep}" }
-    if e.dep != "" { out.push_str(" data-add=\"${attr_escape(add)}\"") }
+    let main = html.decode_entities(e.main)
+    out.push_str("<div class=\"bd-ex\" data-main=\"${html.escape_attr(main)}\"")
+    if e.dep != "" { out.push_str(" data-dep=\"${html.escape_attr(e.dep)}\"") }
+    let add = if e.add != "" { html.decode_entities(e.add) } else { "blood pkg add ${e.dep}" }
+    if e.dep != "" { out.push_str(" data-add=\"${html.escape_attr(add)}\"") }
     out.push_str("><div class=\"bd-ex-bar\"><span class=\"bd-ex-t\">Example</span>")
     out.push_str("<button type=\"button\" class=\"bd-ex-full\" aria-pressed=\"false\" title=\"Show the whole program\">main</button>")
     out.push_str("<button type=\"button\" class=\"bd-ex-copy\" title=\"Copy the whole program\">Copy</button>")
     if build != "" { out.push_str("<button type=\"button\" class=\"bd-ex-run\" title=\"Compile to WebAssembly and run it in your browser\"><span class=\"bd-tri\" aria-hidden=\"true\">▶</span> Run</button>") }
     out.push_str("</div>")
-    if e.dep != "" { out.push_str("<pre class=\"bd-ex-code bd-ex-dep\" hidden><code><span class=\"t-com\">// ${attr_escape(add)}</span></code></pre>") }
+    if e.dep != "" { out.push_str("<pre class=\"bd-ex-code bd-ex-dep\" hidden><code><span class=\"t-com\">// ${html.escape_attr(add)}</span></code></pre>") }
     if e.top != "" { out.push_str("<pre class=\"bd-ex-code bd-ex-top\"><code>${e.top}</code></pre>") }
     out.push_str("<pre class=\"bd-ex-code bd-ex-head\" hidden><code>${bloodroot.text.highlight("$main {", "blood")}</code></pre>")
     out.push_str("<pre class=\"bd-ex-code bd-ex-body\"><code>${e.body}</code></pre>")
@@ -221,7 +216,7 @@ priv fn push_src(mut out: std.bytes.Bytes, x: Entry, label: str) {
 priv fn push_entry(mut out: std.bytes.Bytes, ents: [Entry], k: u64, kind: str, o: Options) {
     let x = ents[k]
     let (sig, doc) = split_sig(x.body)
-    out.push_str("<article class=\"bd-item\" id=\"${x.id}\" data-n=\"${attr_escape(std.text.ascii_lower_str(x.name))}\"><header class=\"bd-head\">")
+    out.push_str("<article class=\"bd-item\" id=\"${x.id}\" data-n=\"${html.escape_attr(std.text.ascii_lower_str(x.name))}\"><header class=\"bd-head\">")
     if kind != "" { out.push_str("<span class=\"bd-kind k-$kind\">$kind</span>") }
     out.push_str("<a class=\"bd-name\" href=\"#${x.id}\">")
     push_name(mut out, x.name)
@@ -236,7 +231,7 @@ priv fn push_entry(mut out: std.bytes.Bytes, ents: [Entry], k: u64, kind: str, o
             let y = ents[m]
             let (msig, mdoc) = split_sig(y.body)
             let one = first_sentence(mdoc)
-            out.push_str("<li class=\"bd-m\" id=\"${y.id}\" data-n=\"${attr_escape(std.text.ascii_lower_str(y.name))}\"><details><summary><code class=\"bd-msig\">${short_sig(msig, x.name, o.prefixes)}</code>")
+            out.push_str("<li class=\"bd-m\" id=\"${y.id}\" data-n=\"${html.escape_attr(std.text.ascii_lower_str(y.name))}\"><details><summary><code class=\"bd-msig\">${short_sig(msig, x.name, o.prefixes)}</code>")
             if one != "" { out.push_str("<span class=\"bd-one\">${unlinked(one)}</span>") }
             out.push_str("</summary><div class=\"bd-mbody\">$msig")
             if mdoc != "" { out.push_str("<div class=\"bd-doc\">$mdoc</div>") }
@@ -250,8 +245,8 @@ priv fn push_entry(mut out: std.bytes.Bytes, ents: [Entry], k: u64, kind: str, o
 }
 
 /// The trait implementations as a table: a row per type, with the traits it implements.
-priv fn push_impls(mut out: std.bytes.Bytes, html: str, prefixes: [str]) {
-    let h: [u8] = html
+priv fn push_impls(mut out: std.bytes.Bytes, rendered: str, prefixes: [str]) {
+    let h: [u8] = rendered
     let rows: Map<str, Vec<str>> = Map.new()
     let types: Vec<str> = []
     let open: [u8] = b"<code id=\""
@@ -260,12 +255,12 @@ priv fn push_impls(mut out: std.bytes.Bytes, html: str, prefixes: [str]) {
         let id = bloodroot.text.upto(h, i + open.len(), b"\"")
         let from = std.bytes.find_byte(h, i, h.len(), '>') + 1
         let text = bloodroot.text.upto(h, from, b"</code>")
-        let plain = unescape(text)
+        let plain = html.decode_entities(text)
         let at = plain.find(" for ") ?? plain.len()
         let tr = plain[0..at].clone()
         let ty = if at < plain.len() { shorter(plain[at + 5..plain.len()].clone(), prefixes) } else { "" }
         let short = tr[owner_of(tr).len() + (if owner_of(tr) == "" { 0 } else { 1 })..tr.len()].clone()
-        let cell = "<code id=\"$id\" title=\"${attr_escape(plain)}\">${attr_escape(short)}</code>"
+        let cell = "<code id=\"$id\" title=\"${html.escape_attr(plain)}\">${html.escape_attr(short)}</code>"
         if !rows.contains(ty) { types.push(ty.clone()) }
         let _ = rows.update_or_insert(ty, { => [cell.clone()] }, { mut xs => xs.push(cell.clone()) })
         i = bloodroot.text.find_from(h, from, open)
@@ -273,16 +268,16 @@ priv fn push_impls(mut out: std.bytes.Bytes, html: str, prefixes: [str]) {
     types.sort_by { a, b => locale_compare(a, b) }
     out.push_str("<div class=\"bd-impls\"><table><tbody>")
     for ty in types {
-        out.push_str("<tr><th>${attr_escape(ty)}</th><td>${std.text.join(rows.lookup(ty) ?? [], " ")}</td></tr>")
+        out.push_str("<tr><th>${html.escape_attr(ty)}</th><td>${std.text.join(rows.lookup(ty) ?? [], " ")}</td></tr>")
     }
     out.push_str("</tbody></table></div>")
 }
 
 /// A page's HTML laid out as a reference, when it holds `markdown`'s items: else unchanged.
-pub fn page(html: str, o: Options) -> str {
-    let h: [u8] = html
+pub fn page(rendered: str, o: Options) -> str {
+    let h: [u8] = rendered
     let start = bloodroot.text.find_from(h, 0, START)
-    if start >= h.len() { return html.clone() }
+    if start >= h.len() { return rendered.clone() }
     let blocks: Vec<Block> = []
     let ents: Vec<Entry> = []
     // The entry text goes to, the top-level entry whose members are being read, and the depth of
@@ -435,7 +430,7 @@ priv fn render(before: [u8], blocks: [Block], ents: [Entry], o: Options) -> str 
                 let x = ents[k]
                 let (_, doc) = split_sig(x.body)
                 let one = first_sentence(doc)
-                rows.push_str("<tr data-n=\"${attr_escape(std.text.ascii_lower_str(x.name))}\"><td><a href=\"#${x.id}\">${attr_escape(shorter(x.name, o.prefixes)).replace(".", ".<wbr>").replace("_", "_<wbr>")}</a></td><td>${if one == "" { "<span class=\"bd-none\">No description.</span>" } else { one }}</td><td>")
+                rows.push_str("<tr data-n=\"${html.escape_attr(std.text.ascii_lower_str(x.name))}\"><td><a href=\"#${x.id}\">${html.escape_attr(shorter(x.name, o.prefixes)).replace(".", ".<wbr>").replace("_", "_<wbr>")}</a></td><td>${if one == "" { "<span class=\"bd-none\">No description.</span>" } else { one }}</td><td>")
                 let n = x.members.len()
                 if n > 0 { rows.push_str("<span class=\"bd-count\" title=\"$n more inside\">+$n</span>") }
                 rows.push_str("</td></tr>")
@@ -450,8 +445,8 @@ priv fn render(before: [u8], blocks: [Block], ents: [Entry], o: Options) -> str 
 
     let out = std.bytes.Bytes.with_capacity(before.len() * 2 + index.len())
     out.push_bytes(before)
-    if o.assets != "" { out.push_str("<link rel=\"stylesheet\" href=\"${attr_escape(o.assets)}bloodroot.css\"><script src=\"${attr_escape(o.assets)}bloodroot.js\" defer></script>") }
-    out.push_str("<h2 id=\"all-items\">All items</h2><div class=\"bd-glance\"${if o.build == "" { "" } else { " data-build=\"${attr_escape(o.build)}\"" }}><div class=\"bd-glance-top\">")
+    if o.assets != "" { out.push_str("<link rel=\"stylesheet\" href=\"${html.escape_attr(o.assets)}bloodroot.css\"><script src=\"${html.escape_attr(o.assets)}bloodroot.js\" defer></script>") }
+    out.push_str("<h2 id=\"all-items\">All items</h2><div class=\"bd-glance\"${if o.build == "" { "" } else { " data-build=\"${html.escape_attr(o.build)}\"" }}><div class=\"bd-glance-top\">")
     out.push_str("<input type=\"search\" class=\"bd-filter\" placeholder=\"Filter $total items\" aria-label=\"Filter $total items\" autocomplete=\"off\" spellcheck=\"false\" hidden><div class=\"bd-chips\">")
     out.push_bytes(kinds.view_of())
     out.push_str("</div></div><table class=\"bd-index\"><colgroup><col><col><col></colgroup>")
@@ -465,7 +460,7 @@ priv fn render(before: [u8], blocks: [Block], ents: [Entry], o: Options) -> str 
                 out.push_str(html)
             }
             .Entry(k) => push_entry(mut out, ents, k, kind, o),
-            .Owner { id, name } => out.push_str("<h3 class=\"bd-owner\" id=\"$id\">${attr_escape(name)}</h3>"),
+            .Owner { id, name } => out.push_str("<h3 class=\"bd-owner\" id=\"$id\">${html.escape_attr(name)}</h3>"),
             .Impls(html) => push_impls(mut out, html, o.prefixes),
             .Raw(text) => out.push_str(text),
         }

@@ -103,12 +103,12 @@ priv fn push_link(mut out: std.bytes.Bytes, site: Site, href: [u8], title: Optio
     let u = safe_url(url.view_of())
     let ext = bloodroot.text.starts_at(u, 0, b"http:") || bloodroot.text.starts_at(u, 0, b"https:")
     out.push_str("<a href=\"")
-    push_esc(mut out, u)
+    html.escape_text_into(std.text.from_utf8_lossy(u), mut out)
     out.push_byte('"')
     if title is .Some(t) {
         if t != "" {
             out.push_str(" title=\"")
-            push_esc(mut out, t)
+            html.escape_text_into(t, mut out)
             out.push_byte('"')
         }
     }
@@ -119,19 +119,9 @@ priv fn push_link(mut out: std.bytes.Bytes, site: Site, href: [u8], title: Optio
     out.push_str("</a>")
 }
 
-/// `url`, or `#` when its scheme could run script.
+/// `url`, or `#` unless it is relative or uses `http`, `https`, `mailto` or `tel`.
 pub fn safe_url(url: [u8]) -> [u8] {
-    let i: u64 = 0
-    while i < url.len() && (url[i] == ' ' || url[i] == '\t') { i += 1 }
-    let low = std.bytes.Bytes.new()
-    while i < url.len() && low.len() < 12 {
-        let c = url[i]
-        if c != '\t' && c != '\n' && c != '\r' { low.push_byte(if c >= 'A' && c <= 'Z' { c + 32 } else { c }) }
-        i += 1
-    }
-    let l = low.view_of()
-    if bloodroot.text.starts_at(l, 0, b"javascript:") || bloodroot.text.starts_at(l, 0, b"vbscript:") || bloodroot.text.starts_at(l, 0, b"data:") { return b"#" }
-    url
+    if html.is_safe_url(std.text.from_utf8_lossy(url)) { url } else { b"#" }
 }
 
 priv fn tag_name(tag: md.Tag) -> str {
@@ -145,14 +135,14 @@ priv fn tag_name(tag: md.Tag) -> str {
 priv fn on_inline(mut w: Writer, site: Site, ev: md.Inline) {
     let plain = w.alt > 0
     match ev {
-        .Text { text } => if plain { w.cur.push_bytes(text) } else { push_text(mut w.cur, text) },
+        .Text { text } => if plain { w.cur.push_bytes(text) } else { html.escape_text_into(std.text.from_utf8_lossy(text), mut w.cur) },
         .Code { text } => {
             if plain { w.cur.push_bytes(text) } else {
                 // Short code never breaks; a long one may, or it would overflow a phone.
                 let to: Option<str> = if w.heading || !w.opened.is_empty() || !w.doc.trusted { .None } else { target(site.names, w.doc, std.text.from_utf8_lossy(text)) }
                 if to is .Some(url) { w.cur.push_str("<a class=\"name\" href=\"$url\">") }
                 w.cur.push_str(if text.len() > 32 { "<code class=\"long\">" } else { "<code>" })
-                push_text(mut w.cur, text)
+                html.escape_text_into(std.text.from_utf8_lossy(text), mut w.cur)
                 w.cur.push_str(if to is .Some(_) { "</code></a>" } else { "</code>" })
             }
         }
@@ -162,7 +152,7 @@ priv fn on_inline(mut w: Writer, site: Site, ev: md.Inline) {
             if kind is .Email { href.push_str("mailto:") } else if kind is .Www { href.push_str("http://") }
             href.push_bytes(text)
             let shown = std.bytes.Bytes.new()
-            push_text(mut shown, text)
+            html.escape_text_into(std.text.from_utf8_lossy(text), mut shown)
             if plain { w.cur.push_bytes(text) } else { push_link(mut w.cur, site, href.view_of(), .None, shown.view_of()) }
         }
         .Open { tag } => if !plain { w.cur.push_str("<${tag_name(tag)}>") },
@@ -188,18 +178,18 @@ priv fn on_inline(mut w: Writer, site: Site, ev: md.Inline) {
                     return
                 }
                 if !trusts(w) {
-                    push_text(mut w.cur, inner.view_of())
+                    html.escape_text_into(std.text.from_utf8_lossy(inner.view_of()), mut w.cur)
                     return
                 }
                 w.cur.push_str("<img loading=\"lazy\" src=\"")
-                push_text(mut w.cur, safe_url(o.dest))
+                html.escape_text_into(std.text.from_utf8_lossy(safe_url(o.dest)), mut w.cur)
                 w.cur.push_str("\" alt=\"")
-                push_text(mut w.cur, inner.view_of())
+                html.escape_text_into(std.text.from_utf8_lossy(inner.view_of()), mut w.cur)
                 w.cur.push_byte('"')
                 if o.title is .Some(t) {
                     if t != "" {
                         w.cur.push_str(" title=\"")
-                        push_text(mut w.cur, t)
+                        html.escape_text_into(t, mut w.cur)
                         w.cur.push_byte('"')
                     }
                 }
@@ -308,7 +298,7 @@ priv fn code_block(mut out: std.bytes.Bytes, site: Site, doc: Doc, info_raw: [u8
             badge.push_str("<span class=\"badge refused\" title=\"blood check refuses this program")
             if ok { badge.push_str(", verified") }
             badge.push_str("\">refused: ")
-            push_esc(mut badge, info.refused.replace(",", ", "))
+            html.escape_text_into(info.refused.replace(",", ", "), mut badge)
             badge.push_str("</span>")
         } else if ok {
             let what = if tests > 0 { " and tested" } else { "" }
@@ -332,7 +322,7 @@ priv fn code_block(mut out: std.bytes.Bytes, site: Site, doc: Doc, info_raw: [u8
     out.push_str("<figure class=\"code")
     if info.mode is .Refused { out.push_str(" is-refused") }
     out.push_str("\"><figcaption><span class=\"lang\">")
-    push_esc(mut out, label)
+    html.escape_text_into(label, mut out)
     out.push_str("</span>")
     out.push_bytes(badge.view_of())
     out.push_bytes(run.view_of())

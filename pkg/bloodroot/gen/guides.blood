@@ -141,7 +141,7 @@ pub fn heading_rows(title: str, slug: str, md: str) -> Vec<str> {
         if line.trim().starts_with("```") { fence = !fence }
         if fence || !(line.starts_with("## ") || line.starts_with("### ")) { continue }
         let heading = link_text(line[line.find(" ") ?? 0..line.len()].trim())
-        let base = bloodroot.text.slugify(bloodroot.text.esc(heading))
+        let base = bloodroot.text.slugify(html.escape_text(heading))
         let id = base.clone()
         let n: u64 = 2
         while ids.contains(id) { id = "$base-$n"; n += 1 }
@@ -153,11 +153,11 @@ pub fn heading_rows(title: str, slug: str, md: str) -> Vec<str> {
             end += 1
         }
         let row = "["
-        push_json_str(mut row, "$title: ${heading.replace("`", "")}")
+        row.push(std.json.encode("$title: ${heading.replace("`", "")}"))
         row.push(",")
-        push_json_str(mut row, "$slug.html#$id")
+        row.push(std.json.encode("$slug.html#$id"))
         row.push(",")
-        push_json_str(mut row, link_text(first_paragraph(std.text.join(lines.slice(i + 1, end), "\n"))).replace("`", ""))
+        row.push(std.json.encode(link_text(first_paragraph(std.text.join(lines.slice(i + 1, end), "\n"))).replace("`", "")))
         row.push("]")
         rows.push(row)
     }

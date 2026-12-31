@@ -8,5 +8,6 @@ Package {
     caps: []
     deps: [
         Dep { name: "bloodroot.text" }
+        Dep { name: "html", source: .Blood }
     ]
 }

@@ -14,7 +14,7 @@ test "Markdown highlights front matter, headings, inline code and link targets" 
 }
 
 test "Markdown fences are highlighted in their own language" {
-    assert highlight("```blood title=\"x\"\nlet n = 1\n```\nafter", "md") == "<span class=\"t-com\">```blood title=\"x\"</span>\n<span class=\"t-kw\">let</span> n <span class=\"t-op\">=</span> <span class=\"t-num\">1</span>\n<span class=\"t-com\">```</span>\nafter"
+    assert highlight("```blood title=\"x\"\nlet n = 1\n```\nafter", "md") == "<span class=\"t-com\">```blood title=&quot;x&quot;</span>\n<span class=\"t-kw\">let</span> n <span class=\"t-op\">=</span> <span class=\"t-num\">1</span>\n<span class=\"t-com\">```</span>\nafter"
     // A shorter fence inside doesn't close a longer one, and a fence left open runs to the end.
     assert highlight("````text\n```\na < b\n", "md") == "<span class=\"t-com\">````text</span>\n```\na &lt; b\n"
 }

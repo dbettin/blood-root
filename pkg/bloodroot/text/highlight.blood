@@ -4,25 +4,11 @@ namespace bloodroot.text
 // Markdown (source.blood) and plain text.
 // Each step names the regex it replaces.
 
-/// Appends `s` with `&`, `<` and `>` escaped.
-pub fn push_escaped(mut out: std.bytes.Bytes, s: [u8]) {
-    let seg: u64 = 0
-    for i in 0..s.len() {
-        let b = s[i]
-        if b == '&' || b == '<' || b == '>' {
-            out.push_bytes(s[seg..i])
-            if b == '&' { out.push_str("&amp;") } else if b == '<' { out.push_str("&lt;") } else { out.push_str("&gt;") }
-            seg = i + 1
-        }
-    }
-    out.push_bytes(s[seg..])
-}
-
 priv fn span(mut out: std.bytes.Bytes, cls: str, text: [u8]) {
     out.push_str("<span class=\"t-")
     out.push_str(cls)
     out.push_str("\">")
-    push_escaped(mut out, text)
+    html.escape_text_into(std.text.from_utf8_lossy(text), mut out)
     out.push_str("</span>")
 }
 
@@ -285,7 +271,7 @@ pub fn blood_into(mut out: std.bytes.Bytes, s: [u8]) {
         if c == 'r' && i + 2 < s.len() && s[i + 1] == '#' && is_alpha(s[i + 2]) {
             e = i + 3
             while e < s.len() && is_word(s[e]) { e += 1 }
-            push_escaped(mut out, s[i..e])
+            html.escape_text_into(std.text.from_utf8_lossy(s[i..e]), mut out)
             prev = s[e - 1]
             i = e
             continue
@@ -321,7 +307,7 @@ pub fn blood_into(mut out: std.bytes.Bytes, s: [u8]) {
         let w = space_len(s, i)
         let len: u64 = if w > 0 { w } else { char_at(s, i).1 }
         if w == 0 { prev = if c < 0x80 { c } else { 0x80 } }
-        push_escaped(mut out, s[i..i + len])
+        html.escape_text_into(std.text.from_utf8_lossy(s[i..i + len]), mut out)
         i += len
     }
 }
@@ -371,7 +357,7 @@ priv fn shell_line(mut out: std.bytes.Bytes, line: [u8]) {
     // `^(\s*)(.*?)(\s+#.*)?$` fails on a line terminator other than LF.
     for i in 0..line.len() {
         if line_end_len(line, i) > 0 {
-            push_escaped(mut out, line)
+            html.escape_text_into(std.text.from_utf8_lossy(line), mut out)
             return
         }
     }
@@ -407,7 +393,7 @@ priv fn shell_line(mut out: std.bytes.Bytes, line: [u8]) {
             } else if is_quoted(w) {
                 span(mut out, "str", w)
             } else {
-                push_escaped(mut out, w)
+                html.escape_text_into(std.text.from_utf8_lossy(w), mut out)
             }
         }
         if e >= body.len() { break }
@@ -505,7 +491,7 @@ pub fn other_into(mut out: std.bytes.Bytes, s: [u8], lang: str) {
             else if e < s.len() && (s[e] == '(' || starts_at(s, e, b"!(")) { span(mut out, "fn", w) }
             else { out.push_bytes(w) }
         } else {
-            push_escaped(mut out, s[i..e])
+            html.escape_text_into(std.text.from_utf8_lossy(s[i..e]), mut out)
         }
         i = e
     }
@@ -517,7 +503,7 @@ pub fn highlight_into(mut out: std.bytes.Bytes, code: [u8], lang: str) {
     else if lang == "sh" || lang == "shell" || lang == "console" { shell_into(mut out, code) }
     else if lang == "rust" || lang == "zig" || lang == "go" || lang == "ts" { other_into(mut out, code, lang) }
     else if lang == "md" || lang == "markdown" { md_into(mut out, code) }
-    else { push_escaped(mut out, code) }
+    else { html.escape_text_into(std.text.from_utf8_lossy(code), mut out) }
 }
 
 /// Appends `html`, highlighted code, with each line in a `<span class="ln">` whose `--i` is the

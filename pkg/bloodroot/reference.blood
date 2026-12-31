@@ -132,19 +132,14 @@ priv fn how_many(n: u64, what: str) -> str {
     if n == 0 { "" } else { "$n $what${if n == 1 { "" } else { "s" }}" }
 }
 
-/// `s` as an attribute value: `&`, `"`, `<` and `>` escaped.
-pub fn attr_escape(s: str) -> str {
-    bloodroot.text.esc(s)
-}
-
 /// The Markdown of an example: a line saying so, with what `page` needs to run it, then its code.
 /// The code above `main` and the lines in it are separate blocks, so the page can put them back
 /// together.
 priv fn push_example_md(mut md: std.bytes.Bytes, e: Example) {
     if e.body.is_empty() { return }
-    md.push_str("<p class=\"bd-example\" data-main=\"${attr_escape(e.main)}\"")
-    if e.dep != "" { md.push_str(" data-dep=\"${attr_escape(e.dep)}\"") }
-    if e.add != "" { md.push_str(" data-add=\"${attr_escape(e.add)}\"") }
+    md.push_str("<p class=\"bd-example\" data-main=\"${html.escape_attr(e.main)}\"")
+    if e.dep != "" { md.push_str(" data-dep=\"${html.escape_attr(e.dep)}\"") }
+    if e.add != "" { md.push_str(" data-add=\"${html.escape_attr(e.add)}\"") }
     if e.top != "" { md.push_str(" data-top") }
     md.push_str(">Example</p>\n\n")
     if e.top != "" { md.push_str("${fence(e.top)}blood show\n${e.top}\n${fence(e.top)}\n\n") }

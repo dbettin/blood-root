@@ -32,7 +32,7 @@ priv fn declared(line: str) -> Option<(str, bool)> {
         if !known || i + 1 >= words.len() { return .None }
         let rest = words[i + 1].clone()
         let n: u64 = 0
-        while n < rest.len() && (is_alnum(rest.byte(n)) || rest.byte(n) == '_' || rest.byte(n) == '.') { n += 1 }
+        while n < rest.len() && (std.text.is_ascii_alnum(rest.byte(n)) || rest.byte(n) == '_' || rest.byte(n) == '.') { n += 1 }
         if n == 0 { return .None }
         return .Some((rest[0..n].clone(), w == "service" || w == "trait"))
     }
