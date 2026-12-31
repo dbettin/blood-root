@@ -1,4 +1,11 @@
 Workspace {
     members: ["pkg/**"]
     toolchain: "0.0.28"
+    // `hemopedia serve`'s HTTP server needs these. It talks plain HTTP behind a proxy, so the TLS
+    // layers stay unused.
+    grants: [
+        Grant { via: ["http", "schedule"], source: .Blood, caps: [.Clock] }
+        Grant { via: ["bloody_mcp.http", "tls"], source: .Blood, caps: [.Fs] }
+        Grant { via: ["http", "tls.io"], source: .Blood, caps: [.Fs, .Net] }
+    ]
 }

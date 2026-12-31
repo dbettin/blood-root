@@ -62,10 +62,19 @@ To show it in a README, paste this. Its words are white on GitHub's dark theme a
 
 ## Serve the docs to an agent
 
-`hemopedia mcp` is an MCP server over stdio. It lets an agent search the pages, look up an item and read a package:
+Every set of pages comes with an MCP server that lets an agent search the docs, look up an item and read a page. Each site gets an MCP page, linked from its footer, that says how to connect.
+
+`hemopedia mcp` runs the server over stdio on the reader's machine:
 
 ```sh
-claude mcp add mylib-api -- hemopedia mcp /path/to/mylib/docs/api
+claude mcp add mylib-docs -- hemopedia mcp /path/to/mylib/docs/api
+```
+
+`hemopedia serve` serves a site with its server at `/docs/mcp`. Pass that address to `--mcp-url` and the MCP page shows it with a command for each client:
+
+```sh
+hemopedia . site --mcp-url https://docs.example.com/docs/mcp
+hemopedia serve site --host docs.example.com
 ```
 
 ## Use it from Blood

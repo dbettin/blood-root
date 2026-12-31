@@ -1,5 +1,6 @@
 /// `hemopedia_cli`: the `hemopedia` command. `hemopedia [PROJECT [OUT]]` writes a Blood project's API
-/// docs, and `hemopedia mcp [OUT]` serves them to an agent over stdio. Run it with
+/// docs, `hemopedia mcp [OUT]` serves them to an agent over stdio, and
+/// `hemopedia serve [OUT]` serves the site with its MCP server over HTTP. Run it with
 /// `blood run hemopedia_cli.main -- ARGS`, or build it once with
 /// `blood build hemopedia_cli.main -o hemopedia`. `hemopedia --help` lists the flags.
 Package {
@@ -10,6 +11,8 @@ Package {
         Dep { name: "hemopedia.gen", caps: [.Env, .Fs, .Process, .Stdio] }
         Dep { name: "hemopedia.mcp", caps: [.Clock, .Random, .Scheduler] }
         Dep { name: "bloody_mcp", source: .Git { url: "https://github.com/dbettin/bloody-mcp.git", rev: "680cad14304242cf0f7d1fac5a85b4777723e123", path: "pkg/bloody_mcp" }, caps: [.Clock, .Random, .Scheduler] }
+        Dep { name: "bloody_mcp.http", source: .Git { url: "https://github.com/dbettin/bloody-mcp.git", rev: "680cad14304242cf0f7d1fac5a85b4777723e123", path: "pkg/bloody_mcp/http" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
         Dep { name: "bloody_mcp.stdio", source: .Git { url: "https://github.com/dbettin/bloody-mcp.git", rev: "680cad14304242cf0f7d1fac5a85b4777723e123", path: "pkg/bloody_mcp/stdio" }, caps: [.Clock, .Process, .Random, .Scheduler, .Stdio] }
     ]
 }

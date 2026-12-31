@@ -29,6 +29,9 @@ pub struct Options {
     pub guides: Vec<str> = []
     /// More guides, linked from every page's footer instead of the menu, such as an About page.
     pub foot: Vec<str> = []
+    /// The docs' hosted MCP endpoint, such as `https://example.com/docs/mcp`, for the MCP page;
+    /// "" when only `hemopedia mcp` on the reader's machine serves them.
+    pub mcp_url: str = ""
 }
 
 /// A package of a project: its folder from the project root ("" for the root), its manifest name
@@ -56,6 +59,8 @@ pub struct Generated {
     pub guides: Vec<Guide>
     /// `Options.repo`.
     pub repo: str
+    /// The slug of the page that says how to connect an agent.
+    pub mcp: str = MCP_PAGE
 }
 
 /// The `name: "..."` of a package.blood, or "".
@@ -251,6 +256,9 @@ pub fn generate(root: str, out: str, o: Options) -> Generated needs { std.sys.Fs
         taken.insert(guide.slug.clone(), path.clone())
         guides.push(guide)
     }
+    // The MCP page gives way to a guide or package with its slug.
+    let mcp = if taken.contains(MCP_PAGE) { "mcp-server" } else { MCP_PAGE.clone() }
+    if taken.lookup(mcp) is .Some(other) { fail Failed { why: "the page of $other would replace the MCP page; rename it" } }
     // Project paths with a page here.
     let pages: Map<str, str> = Map.new()
     if !guides.is_empty() {
@@ -312,12 +320,14 @@ pub fn generate(root: str, out: str, o: Options) -> Generated needs { std.sys.Fs
         if readme != "" { overview.push("## README\n\n$readme\n") }
     }
     write(std.path.join(out, "$OVERVIEW.md"), overview)?
+    write(std.path.join(out, "$mcp.md"), mcp_markdown(title, o.mcp_url, o.repo, o.rev))?
     let all: Vec<str> = [OVERVIEW]
     for x in guides { all.push(x.slug.clone()) }
     for s in slugs { all.push(s.clone()) }
+    all.push(mcp.clone())
     rows_of_guides.append_move(g.rows.clone())
     write_index(out, all, rows_of_guides)?
     let guide_part = if guides.is_empty() { "" } else { "## Guides\n\n${std.text.join(guide_list, "\n")}\n\n" }
-    write(std.path.join(out, "llms.txt"), "# $title\n\n> ${if about == "" { "API docs for $title." } else { about.clone() }}\n\nGenerated from the source with $version.\n\n- [Overview]($OVERVIEW.md): the README and every package.\n\n$guide_part## Packages\n\n${std.text.join(llms, "\n")}\n")?
-    Generated { title, about, packages, slugs, counts, version, guides, repo: o.repo.clone() }
+    write(std.path.join(out, "llms.txt"), "# $title\n\n> ${if about == "" { "API docs for $title." } else { about.clone() }}\n\nGenerated from the source with $version.\n\n- [Overview]($OVERVIEW.md): the README and every package.\n- [MCP server]($mcp.md): how to connect an agent to these docs.\n\n$guide_part## Packages\n\n${std.text.join(llms, "\n")}\n")?
+    Generated { title, about, packages, slugs, counts, version, guides, repo: o.repo.clone(), mcp }
 }
