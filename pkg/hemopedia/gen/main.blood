@@ -2,7 +2,7 @@ namespace hemopedia.gen
 
 // What the `hemopedia` command does; `hemopedia_cli` runs it.
 
-const USAGE: str = "usage: hemopedia [PROJECT [OUT]] [--repo URL] [--rev REV] [--guide FILE]... [--foot FILE]... [--style DIR] [--examples DIR] [--build URL] [--markdown]
+priv const USAGE: str = "usage: hemopedia [PROJECT [OUT]] [--repo URL] [--rev REV] [--guide FILE]... [--foot FILE]... [--style DIR] [--examples DIR] [--build URL] [--markdown]
 
 Writes API docs for the Blood workspace or package in PROJECT (default .) into OUT (default
 PROJECT/docs/api): a page per package as Markdown and HTML, index.json and llms.txt. Open

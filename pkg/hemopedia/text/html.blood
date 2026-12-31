@@ -196,28 +196,5 @@ pub fn uri_component(s: [u8]) -> str {
 
 /// Appends `s` as JSON.stringify writes a string.
 pub fn push_json_str(mut out: std.bytes.Bytes, s: [u8]) {
-    let hex: [u8; 16] = b"0123456789abcdef"
-    out.push_byte('"')
-    let seg: u64 = 0
-    for i in 0..s.len() {
-        let b = s[i]
-        if b == '"' || b == '\\' || b < 0x20 {
-            out.push_bytes(s[seg..i])
-            seg = i + 1
-            if b == '"' { out.push_str("\\\"") }
-            else if b == '\\' { out.push_str("\\\\") }
-            else if b == '\n' { out.push_str("\\n") }
-            else if b == '\r' { out.push_str("\\r") }
-            else if b == '\t' { out.push_str("\\t") }
-            else if b == 8 { out.push_str("\\b") }
-            else if b == 12 { out.push_str("\\f") }
-            else {
-                out.push_str("\\u00")
-                out.push_byte(hex[(b >> 4).to_u64()])
-                out.push_byte(hex[(b & 15).to_u64()])
-            }
-        }
-    }
-    out.push_bytes(s[seg..])
-    out.push_byte('"')
+    std.json.push_str_bytes(mut out, s)
 }

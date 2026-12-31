@@ -9,7 +9,7 @@ pub fn is_space(b: u8) -> bool {
 
 /// Whether `b` is an ASCII letter or digit.
 pub fn is_alnum(b: u8) -> bool {
-    (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9')
+    std.text.is_ascii_alnum(b)
 }
 
 /// `s.trim()`.
@@ -37,24 +37,7 @@ pub fn clean_sig(s: str) -> str {
 
 /// `s` as a JSON string, as JSON.stringify writes it.
 pub fn push_json_str(mut out: str, s: str) {
-    let hex: [u8; 16] = b"0123456789abcdef"
-    let b: [u8] = s
-    let raw = std.bytes.Bytes.with_capacity(b.len() + 2)
-    raw.push_byte('"')
-    for c in b {
-        if c == '"' { raw.push_str("\\\"") }
-        else if c == '\\' { raw.push_str("\\\\") }
-        else if c == '\n' { raw.push_str("\\n") }
-        else if c == '\r' { raw.push_str("\\r") }
-        else if c == '\t' { raw.push_str("\\t") }
-        else if c == 0x08 { raw.push_str("\\b") }
-        else if c == 0x0c { raw.push_str("\\f") }
-        else if c < 0x20 {
-            raw.push_str("\\u00")
-            raw.push_byte(hex[(c >> 4).to_u64()])
-            raw.push_byte(hex[(c & 15).to_u64()])
-        } else { raw.push_byte(c) }
-    }
-    raw.push_byte('"')
-    out.push(std.text.from_utf8_lossy(raw.view_of()))
+    let raw = std.bytes.Bytes.with_capacity(s.len() + 2)
+    std.json.push_str(mut raw, s)
+    out.push(hemopedia.text.to_text(raw))
 }

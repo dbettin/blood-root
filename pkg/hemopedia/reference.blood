@@ -134,7 +134,7 @@ priv fn how_many(n: u64, what: str) -> str {
 
 /// `s` as an attribute value: `&`, `"`, `<` and `>` escaped.
 pub fn attr_escape(s: str) -> str {
-    s.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+    hemopedia.text.esc(s)
 }
 
 /// The Markdown of an example: a line saying so, with what `page` needs to run it, then its code.

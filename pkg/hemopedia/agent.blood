@@ -5,7 +5,7 @@ namespace hemopedia
 // Code blocks stay as they are.
 
 /// The tags turned into Markdown or dropped. Any other `<`, such as `Vec<T>` in prose, stays.
-const TAGS: [str; 21] = ["a", "b", "strong", "i", "em", "code", "span", "div", "p", "li", "ul", "ol", "details", "summary", "small", "br", "kbd", "figure", "figcaption", "sup", "sub"]
+pub const TAGS: [str; 21] = ["a", "b", "strong", "i", "em", "code", "span", "div", "p", "li", "ul", "ol", "details", "summary", "small", "br", "kbd", "figure", "figcaption", "sup", "sub"]
 
 /// The value of attribute `name` in the tag text `tag`, entities decoded, or "".
 pub fn tag_attr(tag: str, name: str) -> str {
