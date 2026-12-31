@@ -21,7 +21,7 @@ pub fn serve(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tas
         }
     }
     try {
-        provide { hemopedia.mcp.Server(move api, move title) } { bloody_mcp.stdio.serve()? }
+        provide { hemopedia.mcp.Server(move api, move title) } { bloody.stdio.serve()? }
         0
     } catch {
         std.sys.IoError { kind, .. } => {

@@ -41,6 +41,6 @@ It reads whatever `hemopedia` wrote into `OUT`: the API reference, and the guide
 
 ## Add the tools to your own server
 
-To give a server of your own the same tools, load the pages with `hemopedia.mcp.add_dir`. List `hemopedia.mcp.tools(...)` next to your tools, and pass a call to `hemopedia.mcp.call`, which returns `.None` for a tool that isn't one of its own. For a server of the docs alone, provide `hemopedia.mcp.Server(api, name)` as your `bloody_mcp.Handler`.
+To give a server of your own the same tools, load the pages with `hemopedia.mcp.add_dir`. List `hemopedia.mcp.tools(...)` next to your tools, and pass a call to `hemopedia.mcp.call`, which returns `.None` for a tool that isn't one of its own. For a server of the docs alone, provide `hemopedia.mcp.Server(api, name)` as your `bloody.Handler`.
 
 The Blood docs site does both. Its package site's server gives every community package that has an API reference the same tools. Each docs site made with `hemopedia` that it hosts, such as [mcp.blooddocs.dev](https://mcp.blooddocs.dev) and this one, has its own server at `/docs/mcp`.

@@ -130,16 +130,16 @@ pub fn serve_site(args: [str]) -> u8 needs { std.sys.Host, std.tasks.Tasks, http
         }
     }
     let public = !a.hosts.is_empty()
-    let options = bloody_mcp.http.Options { path: hemopedia.gen.MCP_PATH, address: if public { "0.0.0.0" } else { "127.0.0.1" }, allowed_hosts: a.hosts.clone(), workers: 0 }
+    let options = bloody.http.Options { path: hemopedia.gen.MCP_PATH, address: if public { "0.0.0.0" } else { "127.0.0.1" }, allowed_hosts: a.hosts.clone(), workers: 0 }
     std.sys.Stdio.eprintln("hemopedia serve: $title on ${if public { "every interface" } else { "127.0.0.1" }}:${a.port}, MCP at ${hemopedia.gen.MCP_PATH}")
     provide {
         hemopedia.mcp.Server(move api, move title),
-        bloody_mcp.http.Hooks.None,
-        bloody_mcp.http.Tokens.None,
-        bloody_mcp.http.Fanout.None,
-        bloody_mcp.http.Listeners.Local,
-        bloody_mcp.http.Runner.Pool,
-        bloody_mcp.http.Endpoint(options),
+        bloody.http.Hooks.None,
+        bloody.http.Tokens.None,
+        bloody.http.Fanout.None,
+        bloody.http.Listeners.Local,
+        bloody.http.Runner.Pool,
+        bloody.http.Endpoint(options),
         SiteFiles(move dir, hemopedia.gen.MCP_PATH.clone()),
         http.WorkerLane.None,
         http.PipeLane.None,

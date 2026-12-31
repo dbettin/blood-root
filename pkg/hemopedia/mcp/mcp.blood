@@ -119,7 +119,7 @@ pub fn search(api: Api, query: str, limit: u64) -> Vec<Entry> {
 }
 
 /// The items `name` names: the one with that full name, or else the ones whose name ends with
-/// it after a dot (`Client.call` finds `bloody_mcp.http.Client.call`).
+/// it after a dot (`Client.call` finds `bloody.http.Client.call`).
 pub fn find_items(api: Api, name: str) -> Vec<Entry> {
     let want = name.trim()
     let out: Vec<Entry> = []
@@ -155,24 +155,24 @@ pub fn item_markdown(api: Api, e: Entry) -> str {
     "## ${e.name}\n\nIn `${p.title}`$at.\n\n${hemopedia.agent_markdown(body).trim()}\n"
 }
 
-@derive(std.Json, bloody_mcp.Args)
+@derive(std.Json, bloody.Args)
 priv struct SearchArgs {
     /// Words in the item's name or doc, such as "client call" or "Options".
     query: str
     /// How many results to return.
-    @bloody_mcp.Args(minimum: 1, maximum: 50)
+    @bloody.Args(minimum: 1, maximum: 50)
     limit: u64 = 10
 }
 
-@derive(std.Json, bloody_mcp.Args)
+@derive(std.Json, bloody.Args)
 priv struct LookupArgs {
-    /// An item's full name, such as "bloody_mcp.http.Options", or its end, such as "Client.call".
+    /// An item's full name, such as "bloody.http.Options", or its end, such as "Client.call".
     name: str
 }
 
-@derive(std.Json, bloody_mcp.Args)
+@derive(std.Json, bloody.Args)
 priv struct ReadArgs {
-    /// A page's slug or package name from search_api, such as "bloody_mcp.http".
+    /// A page's slug or package name from search_api, such as "bloody.http".
     page: str
 }
 
@@ -181,17 +181,17 @@ pub const SEARCH: str = "search_api"
 pub const LOOKUP: str = "lookup_api"
 pub const READ: str = "read_api"
 
-priv fn tool<A: std.Json + bloody_mcp.Args>(name: str, description: str) -> bloody_mcp.Tool {
-    let t = bloody_mcp.Tool.from_args<A>(name, description)
-    bloody_mcp.Tool {
-        annotations: .Some(bloody_mcp.Tool.Annotations { read_only_hint: .Some(true), idempotent_hint: .Some(true), destructive_hint: .Some(false), open_world_hint: .Some(false) }),
+priv fn tool<A: std.Json + bloody.Args>(name: str, description: str) -> bloody.Tool {
+    let t = bloody.Tool.from_args<A>(name, description)
+    bloody.Tool {
+        annotations: .Some(bloody.Tool.Annotations { read_only_hint: .Some(true), idempotent_hint: .Some(true), destructive_hint: .Some(false), open_world_hint: .Some(false) }),
         ..t
     }
 }
 
 /// The API docs tools, to list next to a server's own. `what` says whose API it is, such as
 /// "Blood packages'" or "bloody-mcp's".
-pub fn tools(what: str) -> Vec<bloody_mcp.Tool> {
+pub fn tools(what: str) -> Vec<bloody.Tool> {
     [
         tool<SearchArgs>(SEARCH, "Searches $what API reference for types, functions and other public items by name or doc text, best first. Each result has the item's full name, its page and its signature with the first sentence of its doc. Pass a name to lookup_api for the rest."),
         tool<LookupArgs>(LOOKUP, "Looks up public items in $what API reference by full name, or by the end of one (\"Client.call\"), and returns each one's exact signature, whole doc comment, fields or methods, and example as Markdown."),
@@ -200,22 +200,22 @@ pub fn tools(what: str) -> Vec<bloody_mcp.Tool> {
 }
 
 /// Answers a call to one of `tools`, or `.None` when `call` names another tool.
-pub fn call(api: Api, call: bloody_mcp.Tool.Call) -> Option<bloody_mcp.Tool.Result> fails { jsonrpc.RpcError } {
+pub fn call(api: Api, call: bloody.Tool.Call) -> Option<bloody.Tool.Result> fails { jsonrpc.RpcError } {
     if call.name == SEARCH {
         let args: SearchArgs = call.input<SearchArgs>()?
         let found = search(api, args.query, args.limit)
-        if found.is_empty() { return .Some(bloody_mcp.Tool.Result.text("Nothing in the API reference matches \"${args.query}\". Try fewer or shorter words.")) }
+        if found.is_empty() { return .Some(bloody.Tool.Result.text("Nothing in the API reference matches \"${args.query}\". Try fewer or shorter words.")) }
         let out = "${found.len()} items for \"${args.query}\":\n"
         for e in found {
             let page = find_page(api, e.page)
             out.push("\n- `${e.name}` in ${if page is .Some(p) { p.title.clone() } else { e.page.clone() }}\n  ${e.text}\n")
         }
-        return .Some(bloody_mcp.Tool.Result.text(out))
+        return .Some(bloody.Tool.Result.text(out))
     }
     if call.name == LOOKUP {
         let args: LookupArgs = call.input<LookupArgs>()?
         let found = find_items(api, args.name)
-        if found.is_empty() { return .Some(bloody_mcp.Tool.Result.error("No item is called \"${args.name}\". Use search_api to find its full name.")) }
+        if found.is_empty() { return .Some(bloody.Tool.Result.error("No item is called \"${args.name}\". Use search_api to find its full name.")) }
         let shown = if found.len() > 5 { found.slice(0, 5) } else { found.clone() }
         let parts: Vec<str> = []
         for e in shown { parts.push(item_markdown(api, e)) }
@@ -225,7 +225,7 @@ pub fn call(api: Api, call: bloody_mcp.Tool.Call) -> Option<bloody_mcp.Tool.Resu
             for i in 5..found.len() { rest.push("`${found[i].name}`") }
             out.push("\n${found.len() - 5} more: ${std.text.join(rest, ", ")}\n")
         }
-        return .Some(bloody_mcp.Tool.Result.text(out))
+        return .Some(bloody.Tool.Result.text(out))
     }
     if call.name == READ {
         let args: ReadArgs = call.input<ReadArgs>()?
@@ -234,27 +234,27 @@ pub fn call(api: Api, call: bloody_mcp.Tool.Call) -> Option<bloody_mcp.Tool.Resu
         let .Some(p) = found else {
             let names: Vec<str> = []
             for p in api.pages { names.push("`${p.title}`") }
-            return .Some(bloody_mcp.Tool.Result.error("No page \"${args.page}\". The pages are ${std.text.join(names, ", ")}."))
+            return .Some(bloody.Tool.Result.error("No page \"${args.page}\". The pages are ${std.text.join(names, ", ")}."))
         }
         let body = p.markdown[(p.markdown.find_from("\n---\n", 4) ?? 0) + 5..p.markdown.len()].clone()
-        return .Some(bloody_mcp.Tool.Result.text("# ${p.title}\n\n${hemopedia.agent_markdown(body).trim()}\n"))
+        return .Some(bloody.Tool.Result.text("# ${p.title}\n\n${hemopedia.agent_markdown(body).trim()}\n"))
     }
     .None
 }
 
 /// A server for one project's API docs, as `hemopedia mcp` runs it.
-pub layer Server(move api: Api, move name: str): bloody_mcp.Handler {
-    fn info() -> bloody_mcp.ServerInfo {
-        bloody_mcp.ServerInfo {
-            implementation: bloody_mcp.Implementation { name: "$name-api", version: "0.1.0", title: .Some("$name API docs") },
+pub layer Server(move api: Api, move name: str): bloody.Handler {
+    fn info() -> bloody.ServerInfo {
+        bloody.ServerInfo {
+            implementation: bloody.Implementation { name: "$name-api", version: "0.1.0", title: .Some("$name API docs") },
         }.with_tools().with_instructions("The API reference of $name, a Blood project, generated from its source. Find an item with search_api, then read its signature, doc and example with lookup_api. read_api returns a whole package's page; \"index\" is the overview. If the project has guides, their sections are in search_api and lookup_api too, named like \"Servers: Tools\". Copy signatures exactly.")
     }
 
-    fn list_tools(_cursor: Option<str>, mut _ctx: bloody_mcp.Context) -> bloody_mcp.Tool.Page fails { jsonrpc.RpcError } {
-        bloody_mcp.Tool.Page { tools: tools("$name's") }
+    fn list_tools(_cursor: Option<str>, mut _ctx: bloody.Context) -> bloody.Tool.Page fails { jsonrpc.RpcError } {
+        bloody.Tool.Page { tools: tools("$name's") }
     }
 
-    fn call_tool(call: bloody_mcp.Tool.Call, mut _ctx: bloody_mcp.Context) -> bloody_mcp.Tool.Result fails { jsonrpc.RpcError } {
-        hemopedia.mcp.call(api, call)? ?? (fail bloody_mcp.unknown_tool(call.name))
+    fn call_tool(call: bloody.Tool.Call, mut _ctx: bloody.Context) -> bloody.Tool.Result fails { jsonrpc.RpcError } {
+        hemopedia.mcp.call(api, call)? ?? (fail bloody.unknown_tool(call.name))
     }
 }

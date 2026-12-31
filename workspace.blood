@@ -5,7 +5,7 @@ Workspace {
     // layers stay unused.
     grants: [
         Grant { via: ["http", "schedule"], source: .Blood, caps: [.Clock] }
-        Grant { via: ["bloody_mcp.http", "tls"], source: .Blood, caps: [.Fs] }
+        Grant { via: ["bloody.http", "tls"], source: .Blood, caps: [.Fs] }
         Grant { via: ["http", "tls.io"], source: .Blood, caps: [.Fs, .Net] }
     ]
 }

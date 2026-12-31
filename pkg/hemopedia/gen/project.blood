@@ -118,7 +118,7 @@ pub fn find_packages(root: str, dir: str, mut out: Vec<Package>) needs { std.sys
     for n in names { find_packages(root, if dir == "" { n } else { "$dir/$n" }, mut out)? }
 }
 
-/// A package's page slug: `bloody_mcp.http` is `bloody_mcp-http`.
+/// A package's page slug: `bloody.http` is `bloody-http`.
 pub fn page_slug(name: str) -> str {
     hemopedia.anchor(name)
 }
