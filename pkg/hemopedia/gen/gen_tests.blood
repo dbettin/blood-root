@@ -128,3 +128,16 @@ test "a guide is named by its file and titled by its heading" {
     let .Ok(a) = parse_args(["--guide", "b.md", "--foot", "about.md", "--guide", "a.md", "--style", "s"]) else { assert false; return }
     assert a.guides == ["b.md", "a.md"] && a.foot == ["about.md"] && a.style == "s"
 }
+
+test "the MCP page shows the hosted server only when there is one, and the local one always" {
+    assert server_name("bloody-mcp") == "bloody-mcp-docs"
+    assert server_name("My Lib.core") == "my-lib-core-docs"
+    let hosted = mcp_markdown("bloody-mcp", "https://mcp.blooddocs.dev/docs/mcp", "https://github.com/dbettin/bloody-mcp", "v0.2.0")
+    assert hosted.contains("claude mcp add --transport http bloody-mcp-docs https://mcp.blooddocs.dev/docs/mcp")
+    assert hosted.contains("git clone https://github.com/dbettin/bloody-mcp\ncd bloody-mcp\ngit checkout v0.2.0\n")
+    assert hosted.contains("claude mcp add bloody-mcp-docs -- hemopedia mcp /path/to/bloody-mcp/docs/api")
+    let local = mcp_markdown("mylib", "", "", "")
+    assert !local.contains("--transport http")
+    assert !local.contains("git clone")
+    assert local.contains("claude mcp add mylib-docs -- hemopedia mcp /path/to/project/docs/api")
+}

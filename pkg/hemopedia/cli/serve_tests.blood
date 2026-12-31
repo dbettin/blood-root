@@ -1,0 +1,21 @@
+namespace hemopedia_cli
+
+test "a request path stays inside the site's folder" {
+    assert file_path("/") == .Some("/index.html")
+    assert file_path("/servers") == .Some("/servers.html")
+    assert file_path("/assets/shell.css") == .Some("/assets/shell.css")
+    assert file_path("/files/docs/") == .Some("/files/docs/index.html")
+    assert file_path("/../etc/passwd") == .None
+    assert file_path("/assets/../../x.html") == .None
+    assert file_path("/assets/%2e%2e/x.html") == .None
+    assert file_path("/a\\..\\b") == .None
+    assert file_path("index.html") == .None
+}
+
+test "--port wins over $PORT, and --host makes the server public" {
+    let a = parse_serve(["site", "--host", "docs.example.com", "--port", "9000"], .Some("8100"))
+    assert a == .Ok(ServeArgs { dir: "site", port: 9000, hosts: ["docs.example.com"] })
+    assert parse_serve([], .Some("8100")) == .Ok(ServeArgs { port: 8100 })
+    assert parse_serve(["--port", "0"], .None) == .Err("bad port 0")
+    assert parse_serve(["a", "b"], .None) == .Err("too many arguments")
+}
