@@ -2,7 +2,7 @@ namespace hemopedia.gen
 
 // What the `hemopedia` command does; `hemopedia_cli` runs it.
 
-priv const USAGE: str = "usage: hemopedia [PROJECT [OUT]] [--repo URL] [--rev REV] [--guide FILE]... [--foot FILE]... [--style DIR] [--examples DIR] [--build URL] [--mcp-url URL] [--markdown]
+priv const USAGE: str = "usage: hemopedia [PROJECT [OUT]] [--repo URL] [--rev REV] [--guide FILE]... [--foot FILE]... [--style DIR] [--logo FILE] [--examples DIR] [--build URL] [--mcp-url URL] [--markdown]
        hemopedia mcp [OUT]
        hemopedia serve [OUT] [--port PORT] [--host NAME]...
 
@@ -20,6 +20,7 @@ serve` serves the pages with an MCP server at /docs/mcp; `--help` after either s
   --foot FILE      a page like --guide's, linked from every page's footer instead of the menu,
                    such as docs/about.md; repeat it for more
   --style DIR      a folder with a style.css for the pages, and the fonts and images it uses
+  --logo FILE      an SVG shown before the project's name in the header and as the pages' icon
   --examples DIR   a folder of example files under PROJECT (default examples/api)
   --build URL      where Run sends an example to compile, such as a docs site's /api/build;
                    without it examples have no Run button
@@ -43,6 +44,7 @@ pub struct Args {
     pub guides: Vec<str> = []
     pub foot: Vec<str> = []
     pub style: str = ""
+    pub logo: str = ""
     pub badge: bool = true
     pub issues: bool = true
     pub mcp_url: str = ""
@@ -63,10 +65,10 @@ pub fn parse_args(args: [str]) -> Result<Args, str> {
             a.badge = false
         } else if x == "--no-issues" {
             a.issues = false
-        } else if x == "--repo" || x == "--rev" || x == "--examples" || x == "--build" || x == "--guide" || x == "--foot" || x == "--style" || x == "--mcp-url" {
+        } else if x == "--repo" || x == "--rev" || x == "--examples" || x == "--build" || x == "--guide" || x == "--foot" || x == "--style" || x == "--mcp-url" || x == "--logo" {
             if i + 1 >= args.len() { return .Err("$x needs a value") }
             let v = args[i + 1].clone()
-            if x == "--repo" { a.repo = .Some(v) } else if x == "--rev" { a.rev = .Some(v) } else if x == "--examples" { a.examples = v } else if x == "--guide" { a.guides.push(v) } else if x == "--foot" { a.foot.push(v) } else if x == "--style" { a.style = v } else if x == "--mcp-url" { a.mcp_url = v } else { a.build = v }
+            if x == "--repo" { a.repo = .Some(v) } else if x == "--rev" { a.rev = .Some(v) } else if x == "--examples" { a.examples = v } else if x == "--guide" { a.guides.push(v) } else if x == "--foot" { a.foot.push(v) } else if x == "--style" { a.style = v } else if x == "--mcp-url" { a.mcp_url = v } else if x == "--logo" { a.logo = v } else { a.build = v }
             i += 1
         } else if x.starts_with("-") {
             return .Err("unknown flag $x")
@@ -112,7 +114,7 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, st
         let repo = repo_url(a.repo, a.project)
         let rev = a.rev.clone() ?? (if repo == "" { "" } else { git(["rev-parse", "HEAD"], a.project) })
         let g = generate(a.project, a.out, Options { repo, rev, examples: a.examples.clone(), known: Map.new(), guides: a.guides.clone(), foot: a.foot.clone(), mcp_url: a.mcp_url.clone() })?
-        if !a.markdown { write_html(a.out, g, a.build, a.style, a.badge, a.issues)? }
+        if !a.markdown { write_html(a.out, g, a.build, a.style, a.badge, a.issues, a.logo)? }
         let total: u64 = 0
         for n in g.counts { total += n }
         let open = if a.markdown { "$OVERVIEW.md" } else { "$OVERVIEW.html" }
