@@ -52,36 +52,11 @@ pub fn parse_serve(args: [str], env_port: Option<str>) -> Result<ServeArgs, str>
     .Ok(a)
 }
 
-/// The file a request path names under the site's folder, such as `/index.html` for `/`, or
-/// `.None` for a path that could leave the folder.
-pub fn file_path(path: str) -> Option<str> {
-    if !path.starts_with("/") || path.contains("\\") || path.contains("\u{0}") || path.contains("%") { return .None }
-    for seg in path.split("/") { if seg == ".." || seg == "." { return .None } }
-    if path.ends_with("/") { return .Some("${path}index.html") }
+/// The path `http.serve_file` serves for a request path: `/servers` is the page `servers.html`,
+/// as static hosts serve it, and every other path stays as it is.
+pub fn page_path(path: str) -> str {
     let last = path[(path.rfind("/") ?? 0) + 1..path.len()].clone()
-    // `/servers` is the page `servers.html`, as static hosts serve it.
-    if !last.contains(".") { return .Some("$path.html") }
-    .Some(path.clone())
-}
-
-/// The `Content-Type` of a file by its extension.
-pub fn content_type(path: str) -> str {
-    let dot = path.rfind(".") ?? path.len()
-    let ext = std.text.ascii_lower_str(path[dot..path.len()].clone())
-    if ext == ".html" { "text/html; charset=utf-8" }
-    else if ext == ".css" { "text/css; charset=utf-8" }
-    else if ext == ".js" { "text/javascript; charset=utf-8" }
-    else if ext == ".json" { "application/json" }
-    else if ext == ".md" { "text/markdown; charset=utf-8" }
-    else if ext == ".txt" { "text/plain; charset=utf-8" }
-    else if ext == ".svg" { "image/svg+xml" }
-    else if ext == ".png" { "image/png" }
-    else if ext == ".jpg" || ext == ".jpeg" { "image/jpeg" }
-    else if ext == ".webp" { "image/webp" }
-    else if ext == ".gif" { "image/gif" }
-    else if ext == ".woff2" { "font/woff2" }
-    else if ext == ".ico" { "image/x-icon" }
-    else { "application/octet-stream" }
+    if last == "" || last.contains(".") { path.clone() } else { "$path.html" }
 }
 
 /// The site's files around the MCP endpoint beneath it, which answers `mcp_path`.
@@ -95,10 +70,7 @@ pub layer SiteFiles(move dir: str, move mcp_path: str): http.Exchange needs { ht
             }
             return http.Exchange.handle(meta, mut req, body)
         }
-        if req.method() != .Get && req.method() != .Head { return .Reply(http.Response.text(405, "Method Not Allowed\n").with_header("allow", "GET, HEAD")) }
-        let .Some(file) = file_path(path) else { return .Reply(http.Response.text(404, "Not Found\n")) }
-        let bytes = std.sys.Fs.read("$dir$file") catch { std.sys.IoError { .. } => return .Reply(http.Response.text(404, "Not Found\n")) }
-        .Reply(http.Response.bytes(200, move bytes).with_content_type(content_type(file)))
+        .Reply(http.serve_file(std.path.OsPath.from_str(dir), page_path(path), req))
     }
 
     ..

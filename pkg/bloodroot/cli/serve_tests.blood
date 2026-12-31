@@ -1,15 +1,10 @@
 namespace bloodroot.cli
 
-test "a request path stays inside the site's folder" {
-    assert file_path("/") == .Some("/index.html")
-    assert file_path("/servers") == .Some("/servers.html")
-    assert file_path("/assets/shell.css") == .Some("/assets/shell.css")
-    assert file_path("/files/docs/") == .Some("/files/docs/index.html")
-    assert file_path("/../etc/passwd") == .None
-    assert file_path("/assets/../../x.html") == .None
-    assert file_path("/assets/%2e%2e/x.html") == .None
-    assert file_path("/a\\..\\b") == .None
-    assert file_path("index.html") == .None
+test "a page path without an extension names its .html file" {
+    assert page_path("/servers") == "/servers.html"
+    assert page_path("/files/docs/") == "/files/docs/"
+    assert page_path("/assets/shell.css") == "/assets/shell.css"
+    assert page_path("/") == "/"
 }
 
 test "--port wins over $PORT, and --host makes the server public" {
