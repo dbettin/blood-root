@@ -122,6 +122,34 @@ pub fn find_packages(root: str, dir: str, mut out: Vec<Package>) needs { std.sys
     for n in names { find_packages(root, if dir == "" { n } else { "$dir/$n" }, mut out)? }
 }
 
+/// Where `root` sits in the Blood workspace around it, as `blood map` names folders: "" when
+/// `root` is the workspace's root or isn't in one, else a path such as `pkg/http`.
+pub fn workspace_base(root: str) -> str needs { std.sys.Fs, std.sys.Process, std.sys.Env } fails { std.sys.IoError, Failed } {
+    if std.sys.Fs.exists(std.path.join(root, "workspace.blood"))? { return "" }
+    let here = trim(run_tool("pwd", ["-P"], root, true)?)
+    let dir = here.clone()
+    loop {
+        let up = std.path.parent(dir) ?? ""
+        if up == "" || up == dir { return "" }
+        if std.sys.Fs.exists(std.path.join(up, "workspace.blood"))? {
+            let cut = if up.ends_with("/") { up.len() } else { up.len() + 1 }
+            return here[cut..here.len()].clone()
+        }
+        dir = up
+    }
+}
+
+/// `x` with its folder and file named from the project root instead of from the workspace's
+/// root `base` above it: in `pkg/http`, module `pkg/http` is `.` and file `pkg/http/a.blood`
+/// is `a.blood`.
+pub fn from_base(x: Item, base: str) -> Item {
+    if base == "" { return x.clone() }
+    let pre = "$base/"
+    let module = if x.module == base { "." } else if x.module.starts_with(pre) { x.module[pre.len()..x.module.len()].clone() } else { x.module.clone() }
+    let file = if x.file.starts_with(pre) { x.file[pre.len()..x.file.len()].clone() } else { x.file.clone() }
+    Item { module, file, ..x.clone() }
+}
+
 /// A package's page slug: `bloody.http` is `bloody-http`.
 pub fn page_slug(name: str) -> str {
     bloodroot.anchor(name)
@@ -232,8 +260,12 @@ pub fn generate(root: str, out: str, o: Options) -> Generated needs { std.sys.Fs
     let slug_of: Map<str, str> = Map.new()
     for p in packages { slug_of.insert(if p.dir == "" { "." } else { p.dir.clone() }, page_slug(p.name)) }
     let raw = run_blood(["--json", "map", "--sig", "--docs", "--limit", "1000000"], root, false)?
+    let base = workspace_base(root)?
     let mine: Vec<Item> = []
-    for x in read_items(raw)? { if slug_of.contains(x.module) { mine.push(x.clone()) } }
+    for x in read_items(raw)? {
+        let y = from_base(x, base)
+        if slug_of.contains(y.module) { mine.push(y) }
+    }
     let g = group(add_members(mine, root)?, { x => slug_of.lookup(x.module) ?? "" }, o.known.clone())
 
     let lines: Map<str, u64> = Map.new()

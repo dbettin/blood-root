@@ -142,3 +142,14 @@ test "the MCP page shows the hosted server only when there is one, and the local
     assert !local.contains("git clone")
     assert local.contains("claude mcp add mylib-docs -- bloodroot mcp /path/to/project/docs/api")
 }
+
+test "in a workspace's member, items name their folder and file from the member" {
+    let x = Item { name: "http.get", file: "pkg/http/client.blood", kind: "fn", sig: "pub fn http.get()", doc: "", module: "pkg/http" }
+    let y = from_base(x, "pkg/http")
+    assert y.module == "." && y.file == "client.blood" && y.name == "http.get"
+    let sub = from_base(Item { module: "pkg/http/h2", file: "pkg/http/h2/frame.blood", ..x.clone() }, "pkg/http")
+    assert sub.module == "h2" && sub.file == "h2/frame.blood"
+    // Another member, and a project that is the workspace's root, stay as they were.
+    assert from_base(Item { module: "pkg/httpx", ..x.clone() }, "pkg/http").module == "pkg/httpx"
+    assert from_base(x, "") == x
+}
