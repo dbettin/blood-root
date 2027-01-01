@@ -19,7 +19,7 @@ priv fn tag_end(s: [u8], at: u64) -> u64 {
 pub fn slugify(html: [u8]) -> str {
     // s.toLowerCase().replace(/<[^>]+>/g, '').replace(/&#?[a-z0-9]+;/g, '').replace(/[`'"]/g, '')
     let low = std.bytes.Bytes.with_capacity(html.len())
-    for b in html { low.push_byte(if b >= 'A' && b <= 'Z' { b + 32 } else { b }) }
+    for b in html { low.push_byte(std.text.ascii_lower(b)) }
     let s = low.view_of()
     let a = std.bytes.Bytes.with_capacity(s.len())
     let i: u64 = 0

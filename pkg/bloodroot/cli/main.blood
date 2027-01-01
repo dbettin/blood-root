@@ -17,12 +17,7 @@ pub enum Command {
 
 /// `bloodroot mcp [OUT]`: serves the docs in `dir` over stdio until stdin closes.
 pub fn serve(dir: str) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } {
-    let api = bloodroot.mcp.empty()
-    let title = try {
-        bloodroot.mcp.add_dir(mut api, dir, "", Map.new())?
-        let .Some(p) = bloodroot.mcp.find_page(api, bloodroot.gen.OVERVIEW) else { return 1 }
-        p.title.clone()
-    } catch {
+    let (api, title) = bloodroot.mcp.load(dir, bloodroot.gen.OVERVIEW) catch {
         _ => {
             std.sys.Stdio.eprintln("bloodroot: no API docs in $dir; write them with `bloodroot PROJECT $dir` first")
             return 1

@@ -74,6 +74,16 @@ pub fn add_dir(mut api: Api, dir: str, web: str, rename: Map<str, str>) needs { 
     }
 }
 
+/// The docs `bloodroot.gen` wrote into `dir`, with the title of their page `overview`. Fails
+/// `NotFound` when they have no such page.
+pub fn load(dir: str, overview: str) -> (Api, str) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, NotFound } {
+    let api = empty()
+    add_dir(mut api, dir, "", Map.new())?
+    let .Some(p) = find_page(api, overview) else { fail NotFound {} }
+    let title = p.title.clone()
+    (api, title)
+}
+
 /// The page with `slug`, or its title, without case.
 pub fn find_page(api: Api, slug: str) -> Option<Page> {
     let want = std.text.ascii_lower_str(slug.trim().replace(".md", "").replace(".html", ""))

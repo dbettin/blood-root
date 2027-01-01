@@ -44,12 +44,6 @@ pub fn trim(s: [u8]) -> [u8] {
     s[a..b]
 }
 
-/// `s.trim()` as JavaScript does it, as a `str`.
-pub fn trim_str(s: str) -> str {
-    let b: [u8] = s
-    std.text.from_utf8_lossy(trim(b))
-}
-
 /// Whether `b` is a JavaScript regex word character, `[A-Za-z0-9_]`.
 pub fn is_word(b: u8) -> bool {
     std.text.is_ascii_alnum(b) || b == '_'

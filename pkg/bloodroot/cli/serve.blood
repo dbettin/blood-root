@@ -41,12 +41,7 @@ pub layer SiteFiles(move dir: str, move mcp_path: str): http.Exchange needs { ht
 pub fn serve_site(a: ServeArgs) -> u8 needs { std.sys.Host, http.SseHub } {
     if a.port == 0 { return cli.report(cli.refuse("error: --port must be from 1 to 65535")) }
     let dir = if a.dir.ends_with("/") { a.dir[0..a.dir.len() - 1].clone() } else { a.dir.clone() }
-    let api = bloodroot.mcp.empty()
-    let title = try {
-        bloodroot.mcp.add_dir(mut api, dir, "", Map.new())?
-        let .Some(p) = bloodroot.mcp.find_page(api, bloodroot.gen.OVERVIEW) else { return 1 }
-        p.title.clone()
-    } catch {
+    let (api, title) = bloodroot.mcp.load(dir, bloodroot.gen.OVERVIEW) catch {
         _ => {
             std.sys.Stdio.eprintln("bloodroot serve: no docs in $dir; write them with `bloodroot PROJECT $dir` first")
             return 1

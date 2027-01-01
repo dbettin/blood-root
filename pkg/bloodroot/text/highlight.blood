@@ -312,14 +312,6 @@ pub fn blood_into(mut out: std.bytes.Bytes, s: [u8]) {
     }
 }
 
-/// Highlights Blood source.
-pub fn blood(src: str) -> str {
-    let s: [u8] = src
-    let out = std.bytes.Bytes.with_capacity(s.len() * 3)
-    blood_into(mut out, s)
-    std.text.from_utf8_lossy(out.view_of())
-}
-
 /// `^["'].*["']$`
 priv fn is_quoted(w: [u8]) -> bool {
     if w.len() < 2 { return false }
@@ -419,14 +411,6 @@ pub fn shell_into(mut out: std.bytes.Bytes, s: [u8]) {
         out.push_byte('\n')
         at = nl + 1
     }
-}
-
-/// Highlights shell commands.
-pub fn shell(src: str) -> str {
-    let s: [u8] = src
-    let out = std.bytes.Bytes.with_capacity(s.len() * 3)
-    shell_into(mut out, s)
-    std.text.from_utf8_lossy(out.view_of())
 }
 
 priv fn is_other_keyword(w: [u8], lang: str) -> bool {

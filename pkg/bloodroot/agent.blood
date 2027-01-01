@@ -96,12 +96,10 @@ priv fn inner(html: str, tag: str) -> str {
 /// The std reference's header line for an item, as a heading with the item's name and a link
 /// to its source.
 priv fn ref_item(line: str) -> Vec<str> {
-    let class_at = line.find("class=\"ref-name\"") ?? 0
-    let name_at = line[0..class_at].rfind("<a") ?? 0
+    let name_at = line.find(NAME_MARK) ?? 0
     let name = inline_html(inner(line[name_at..line.len()], "a"))
     let out: Vec<str> = ["### `$name`"]
-    let src_at = line.find("class=\"ref-src\"") catch { NotFound => return out }
-    let open = line[0..src_at].rfind("<a") ?? src_at
+    let open = line.find(SRC_MARK) catch { NotFound => return out }
     let href = tag_attr(line[open..line.len()], "href")
     let file = inline_html(inner(line[open..line.len()], "a")).replace(" ↗", "")
     if !href.is_empty() { out.push(""); out.push("Source: [$file]($href)") }
@@ -149,13 +147,13 @@ pub fn agent_markdown(markdown: str) -> str {
             if t.contains("</figure>") { lines.push(figure_text(fig)); fig = "" }
             continue
         }
-        if t.starts_with("<div class=\"ref-item\"") { for l in ref_item(t) { lines.push(l.clone()) }; continue }
-        if t.starts_with("<p class=\"bd-example\"") {
+        if t.starts_with(ITEM_MARK) { for l in ref_item(t) { lines.push(l.clone()) }; continue }
+        if t.starts_with(EXAMPLE_MARK) {
             let main = tag_attr(t, "data-main")
             lines.push(if main.is_empty() { "Example:" } else { "Example, as the body of `$main`:" })
             continue
         }
-        if t.starts_with("<p class=\"ref-impls\"") {
+        if t.starts_with(IMPLS_MARK) {
             let names: Vec<str> = []
             let rest = t.clone()
             while (try rest.find("<code")).ok() is .Some(at) {
@@ -165,7 +163,7 @@ pub fn agent_markdown(markdown: str) -> str {
             lines.push("Implements ${std.text.join(names, ", ")}.")
             continue
         }
-        if t.starts_with("<p class=\"ref-sub\"") || t.starts_with("<p class=\"ref-owner\"") {
+        if t.starts_with(SUB_MARK) || t.starts_with(OWNER_MARK) {
             lines.push("**${inline_html(t)}**")
             continue
         }
@@ -196,7 +194,7 @@ priv fn untrusted_at(markdown: str, at: u64) -> bool {
 /// The part of `markdown`'s output for the item with HTML id `anchor`: its signature block, doc
 /// text and example, up to the next item or heading, or none.
 pub fn item_section(markdown: str, anchor: str) -> Option<str> {
-    let marker = "\n<div class=\"ref-item\" id=\"$anchor\""
+    let marker = "\n$ITEM_MARK$anchor\""
     let at = markdown.find(marker) catch { NotFound => return .None }
     // A doc comment can hold a line like the marker; skip the ones between untrusted marks.
     while untrusted_at(markdown, at) { at = markdown.find_from(marker, at + 1) catch { NotFound => return .None } }
