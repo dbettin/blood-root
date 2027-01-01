@@ -1,0 +1,22 @@
+namespace vials_docs.cli
+
+test "a page path without an extension names its .html file" {
+    assert page_path("/servers") == "/servers.html"
+    assert page_path("/files/docs/") == "/files/docs/"
+    assert page_path("/assets/shell.css") == "/assets/shell.css"
+    assert page_path("/") == "/"
+}
+
+test "serve and mcp take their own arguments, and anything else writes docs" {
+    let serve: Command = cli.parse(["serve", "site", "--host", "docs.example.com", "--port=9000"]) catch { _ => { assert false; return } }
+    assert serve == .Serve(ServeArgs { dir: "site", port: 9000, hosts: ["docs.example.com"] })
+    let mcp: Command = cli.parse(["mcp"]) catch { _ => { assert false; return } }
+    assert mcp == .Mcp { out: "docs/api" }
+    let write: Command = cli.parse(["../thing", "out"]) catch { _ => { assert false; return } }
+    let .Write(a) = write else { assert false; return }
+    assert a.project == "../thing" && a.out == .Some("out")
+    for args in [["serve", "--port", "70000"], ["mcp", "a", "b"]] {
+        let _parsed: Command = cli.parse(args.to_vec()) catch { u => { assert u.code == 2; continue } }
+        assert false
+    }
+}
