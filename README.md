@@ -22,7 +22,7 @@ Point `vials-docs` at a project and it writes a page for each package. Every pub
 
 ## Install
 
-You need Blood 0.0.29, Clang 16 or later, and Git. Clone this repository and build the command:
+You need Blood 0.0.30, Clang 16 or later, and Git. Clone this repository and build the command:
 
 ```sh
 git clone https://github.com/dbettin/blood-root && cd blood-root

@@ -1,6 +1,6 @@
 Workspace {
     members: ["pkg/**"]
-    toolchain: "0.0.29"
+    toolchain: "0.0.30"
     // `vials-docs serve`'s HTTP server needs these. It talks plain HTTP behind a proxy, so the TLS
     // layers stay unused.
     grants: [
