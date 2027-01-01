@@ -60,12 +60,12 @@ priv fn repo_url(repo: Option<str>, dir: str) -> str needs { std.sys.Process, st
 /// Runs the command with its settings. Returns the exit status.
 pub fn run(a: Args) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process } {
     let out = a.out.clone() ?? std.path.join(a.project, "docs/api")
-    let brand = Brand { logo: a.logo.clone() ?? "", notice: a.notice.clone() ?? "", card: a.card.clone() ?? "", url: a.url.clone() ?? "" }
+    let brand = Brand { logo: a.logo.clone() ?? "", notice: a.notice.clone() ?? "", card: a.card.clone() ?? "", url: a.url.clone() ?? "", badge: !a.no_badge, issues: !a.no_issues }
     try {
         let repo = repo_url(a.repo, a.project)
         let rev = a.rev.clone() ?? (if repo == "" { "" } else { git(["rev-parse", "HEAD"], a.project) })
         let g = generate(a.project, out, Options { repo, rev, examples: a.examples.clone(), known: Map.new(), guides: a.guides.clone(), foot: a.foot.clone(), mcp_url: a.mcp_url.clone() ?? "", title: a.title.clone() ?? "" })?
-        if !a.markdown { write_html(out, g, a.build.clone() ?? "", a.style.clone() ?? "", !a.no_badge, !a.no_issues, brand)? }
+        if !a.markdown { write_html(out, g, a.build.clone() ?? "", a.style.clone() ?? "", brand)? }
         let total: u64 = 0
         for n in g.counts { total += n }
         let open = if a.markdown { "$OVERVIEW.md" } else { "$OVERVIEW.html" }

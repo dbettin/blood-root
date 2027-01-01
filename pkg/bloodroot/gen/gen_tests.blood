@@ -130,11 +130,11 @@ test "a guide is named by its file and titled by its heading" {
 test "the MCP page shows the hosted server only when there is one, and the local one always" {
     assert server_name("bloody-mcp") == "bloody-mcp-docs"
     assert server_name("My Lib.core") == "my-lib-core-docs"
-    let hosted = mcp_markdown("bloody-mcp", "https://mcp.blooddocs.dev/docs/mcp", "https://github.com/dbettin/bloody-mcp", "v0.2.0")
+    let hosted = mcp_markdown("bloody-mcp", Options { repo: "https://github.com/dbettin/bloody-mcp", rev: "v0.2.0", examples: "", known: Map.new(), mcp_url: "https://mcp.blooddocs.dev/docs/mcp" })
     assert hosted.contains("claude mcp add --transport http bloody-mcp-docs https://mcp.blooddocs.dev/docs/mcp")
     assert hosted.contains("git clone https://github.com/dbettin/bloody-mcp\ncd bloody-mcp\ngit checkout v0.2.0\n")
     assert hosted.contains("claude mcp add bloody-mcp-docs -- bloodroot mcp /path/to/bloody-mcp/docs/api")
-    let local = mcp_markdown("mylib", "", "", "")
+    let local = mcp_markdown("mylib", Options { repo: "", rev: "", examples: "", known: Map.new() })
     assert !local.contains("--transport http")
     assert !local.contains("git clone")
     assert local.contains("claude mcp add mylib-docs -- bloodroot mcp /path/to/project/docs/api")
