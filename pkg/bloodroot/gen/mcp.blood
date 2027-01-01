@@ -23,9 +23,12 @@ pub fn server_name(title: str) -> str {
 
 priv fn sh(code: str) -> str { "```sh\n$code\n```\n" }
 
-/// The MCP page's Markdown, with its front matter. `url` is the hosted endpoint, or "" for none;
-/// `repo` and `rev` say where to get the source for the local server.
-pub fn mcp_markdown(title: str, url: str, repo: str, rev: str) -> str {
+/// The MCP page's Markdown, with its front matter. `o.mcp_url` is the hosted endpoint, or "" for
+/// none; `o.repo` and `o.rev` say where to get the source for the local server.
+pub fn mcp_markdown(title: str, o: Options) -> str {
+    let url = o.mcp_url.clone()
+    let repo = o.repo.clone()
+    let rev = o.rev.clone()
     let name = server_name(title)
     let md = front_matter("MCP server", "Connect an agent to the $title docs, so it can search them and read their pages and items.")
     md.push("An agent connected to this server can search the $title docs and read any page or item, with its exact signature, doc comment and example. It reads the same pages you're reading.\n\n")

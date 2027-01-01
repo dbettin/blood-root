@@ -119,7 +119,7 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, st
         let repo = repo_url(a.repo, a.project)
         let rev = a.rev.clone() ?? (if repo == "" { "" } else { git(["rev-parse", "HEAD"], a.project) })
         let g = generate(a.project, a.out, Options { repo, rev, examples: a.examples.clone(), known: Map.new(), guides: a.guides.clone(), foot: a.foot.clone(), mcp_url: a.mcp_url.clone(), title: a.title.clone() })?
-        if !a.markdown { write_html(a.out, g, a.build, a.style, a.badge, a.issues, a.brand)? }
+        if !a.markdown { write_html(a.out, g, a.build, a.style, Brand { badge: a.badge, issues: a.issues, ..a.brand.clone() })? }
         let total: u64 = 0
         for n in g.counts { total += n }
         let open = if a.markdown { "$OVERVIEW.md" } else { "$OVERVIEW.html" }
