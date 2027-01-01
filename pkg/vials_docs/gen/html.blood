@@ -354,7 +354,7 @@ priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [vials_doc
     if brand.issues && g.repo != "" { foot.push("<a href=\"${html.escape_attr(g.repo)}/issues/new\" data-issue=\"${html.escape_attr(g.repo)}/issues/new\">Report an issue</a>") }
     foot.push("<a href=\"${g.mcp}.html\"${if g.mcp == slug { " aria-current=\"page\"" } else { "" }}>MCP server</a>")
     if !foot.is_empty() { out.push_str("<nav class=\"foot-links\" aria-label=\"More\">${std.text.join(foot, "")}</nav>") }
-    if brand.badge { out.push_str("<a class=\"badge\" href=\"https://vials-docs.blooddocs.dev\">${vials_docs.BADGE}</a>") }
+    if brand.badge { out.push_str("<a class=\"badge\" href=\"https://vials.blooddocs.dev/docs/\">${vials_docs.BADGE}</a>") }
     if brand.notice != "" { out.push_str("<p class=\"notice\">${html.escape_attr(brand.notice)}</p>") }
     out.push_str("</footer>$SEARCH_DIALOG</body></html>\n")
     std.text.from_utf8_lossy(out.view_of())

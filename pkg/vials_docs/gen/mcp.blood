@@ -46,7 +46,7 @@ pub fn mcp_markdown(title: str, o: Options) -> str {
     }
     md.push("## Run it on your machine\n\n")
     md.push(if url == "" { "These docs have no hosted server, so the agent runs one on your machine. " } else { "To use the docs offline, or for an earlier version, the agent can run the server on your machine instead. " })
-    md.push("You need [vials-docs](https://vials-docs.blooddocs.dev) on your `PATH`. Write the docs, then point the server at them:\n\n")
+    md.push("You need [vials-docs](https://vials.blooddocs.dev/docs/) on your `PATH`. Write the docs, then point the server at them:\n\n")
     let path = github_path(repo)
     let folder = if path == "" { "" } else { path.split("/")[1].clone() }
     let steps: Vec<str> = []
