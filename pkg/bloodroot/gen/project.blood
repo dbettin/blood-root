@@ -356,7 +356,7 @@ pub fn generate(root: str, out: str, o: Options) -> Generated needs { std.sys.Fs
         if readme != "" { overview.push("## README\n\n$readme\n") }
     }
     write(std.path.join(out, "$OVERVIEW.md"), overview)?
-    write(std.path.join(out, "$mcp.md"), mcp_markdown(title, o.mcp_url, o.repo, o.rev))?
+    write(std.path.join(out, "$mcp.md"), mcp_markdown(title, o))?
     let all: Vec<str> = [OVERVIEW]
     for x in guides { all.push(x.slug.clone()) }
     for s in slugs { all.push(s.clone()) }

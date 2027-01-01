@@ -256,7 +256,7 @@ priv const SEARCH_DIALOG: str = r##"<div class="search" hidden><div class="searc
 priv const SUN_ICON: str = r##"<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>"##
 priv const GITHUB_ICON: str = r##"<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>"##
 
-/// What a site shows of its own beyond its stylesheet. Each is "" to leave it out.
+/// What a site shows of its own beyond its stylesheet. Each text is "" to leave it out.
 @derive(Eq, Show)
 pub struct Brand {
     /// An SVG file shown before the project's name in the header and as the pages' icon.
@@ -267,6 +267,10 @@ pub struct Brand {
     pub card: str = ""
     /// The site's address, such as `https://example.com`, for the card's absolute links.
     pub url: str = ""
+    /// "Made with Bloodroot" in every page's footer.
+    pub badge: bool = true
+    /// A Report an issue link in the footer that opens an issue on the project's GitHub repository.
+    pub issues: bool = true
 }
 
 /// A Markdown page's title and its body without the front matter.
@@ -280,9 +284,8 @@ pub fn split_front(md: str) -> (str, str) {
 }
 
 /// One page of the set, around `article`, its rendered body. `toc` is a guide's headings, and
-/// `styled` says whether the project has a stylesheet of its own. `badge` puts "Made with Bloodroot"
-/// in the footer, and `issues` a link that opens an issue on the project's GitHub repository.
-priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [bloodroot.text.TocEntry], styled: bool, badge: bool = true, issues: bool = true, brand: Brand = Brand {}) -> str {
+/// `styled` says whether the project has a stylesheet of its own, and `brand` what else the site shows.
+priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [bloodroot.text.TocEntry], styled: bool, brand: Brand = Brand {}) -> str {
     let logo = brand.logo != ""
     let out = std.bytes.Bytes.with_capacity(article.len() + 4096)
     // With guides the set is the project's whole site, not only its API.
@@ -348,10 +351,10 @@ priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [bloodroot
     out.push_str("</div><footer><span>Generated from the source with ${html.escape_attr(g.version)}.</span>")
     let foot: Vec<str> = []
     for x in g.guides { if x.foot { foot.push("<a href=\"${x.slug}.html\"${if x.slug == slug { " aria-current=\"page\"" } else { "" }}>${html.escape_attr(x.title)}</a>") } }
-    if issues && g.repo != "" { foot.push("<a href=\"${html.escape_attr(g.repo)}/issues/new\" data-issue=\"${html.escape_attr(g.repo)}/issues/new\">Report an issue</a>") }
+    if brand.issues && g.repo != "" { foot.push("<a href=\"${html.escape_attr(g.repo)}/issues/new\" data-issue=\"${html.escape_attr(g.repo)}/issues/new\">Report an issue</a>") }
     foot.push("<a href=\"${g.mcp}.html\"${if g.mcp == slug { " aria-current=\"page\"" } else { "" }}>MCP server</a>")
     if !foot.is_empty() { out.push_str("<nav class=\"foot-links\" aria-label=\"More\">${std.text.join(foot, "")}</nav>") }
-    if badge { out.push_str("<a class=\"badge\" href=\"https://bloodroot.blooddocs.dev\">${bloodroot.BADGE}</a>") }
+    if brand.badge { out.push_str("<a class=\"badge\" href=\"https://bloodroot.blooddocs.dev\">${bloodroot.BADGE}</a>") }
     if brand.notice != "" { out.push_str("<p class=\"notice\">${html.escape_attr(brand.notice)}</p>") }
     out.push_str("</footer>$SEARCH_DIALOG</body></html>\n")
     std.text.from_utf8_lossy(out.view_of())
@@ -379,10 +382,9 @@ priv fn site_names(g: Generated, items: str) -> bloodroot.text.Names fails { std
 
 /// Writes an HTML page next to each Markdown page `generate` wrote into `out`, and their assets.
 /// `build` is where Run sends an example to compile, or "" to leave Run off. `style` is a folder
-/// with a `style.css` that comes after the page's own, and the files it uses, or "". `badge` puts
-/// "Made with Bloodroot" in each page's footer, and `issues` a Report an issue link to the project's
-/// GitHub repository. `brand` holds the site's logo, footer notice and social card.
-pub fn write_html(out: str, g: Generated, build: str, style: str = "", badge: bool = true, issues: bool = true, brand: Brand = Brand {}) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, Failed } {
+/// with a `style.css` that comes after the page's own, and the files it uses, or "". `brand` holds
+/// the site's logo, footer notice, badge, issue link and social card.
+pub fn write_html(out: str, g: Generated, build: str, style: str = "", brand: Brand = Brand {}) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, Failed } {
     if style != "" && !std.sys.Fs.exists(std.path.join(style, "style.css"))? { fail Failed { why: "no style.css in $style" } }
     if brand.logo != "" && !brand.logo.ends_with(".svg") { fail Failed { why: "--logo must be an SVG file: ${brand.logo}" } }
     if brand.card != "" && !brand.card.ends_with(".png") { fail Failed { why: "--card must be a PNG file: ${brand.card}" } }
@@ -424,6 +426,6 @@ pub fn write_html(out: str, g: Generated, build: str, style: str = "", badge: bo
         let package = if g.slugs.contains(slug) { title.clone() } else { "" }
         let r = bloodroot.text.render(site, bloodroot.text.Doc { slug: slug.clone(), trusted: whole || slug != OVERVIEW, package }, body)
         let article = if r.html.contains(bloodroot.START) { bloodroot.page(r.html, bloodroot.Options { prefixes: ["$title."], build: build.clone(), assets: "assets/" }) } else { r.html.clone() }
-        write(std.path.join(out, "$slug.html"), shell(g, slug, title, article, r.toc, style != "", badge, issues, brand))?
+        write(std.path.join(out, "$slug.html"), shell(g, slug, title, article, r.toc, style != "", brand))?
     }
 }
