@@ -239,7 +239,7 @@ priv fn push_impls(mut out: std.bytes.Bytes, rendered: str, prefixes: [str]) {
         let short = tr[owner_of(tr).len() + (if owner_of(tr) == "" { 0 } else { 1 })..tr.len()].clone()
         let cell = "<code id=\"$id\" title=\"${html.escape_attr(plain)}\">${html.escape_attr(short)}</code>"
         if !rows.contains(ty) { types.push(ty.clone()) }
-        let _ = rows.update_or_insert(ty, { => [cell.clone()] }, { mut xs => xs.push(cell.clone()) })
+        rows.push_entry(ty, cell)
         i = bloodroot.text.find_from(h, from, open)
     }
     types.sort_by { a, b => locale_compare(a, b) }

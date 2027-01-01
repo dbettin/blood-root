@@ -195,9 +195,9 @@ pub fn markdown(items: [Item], file_url: str) -> str {
     for x in items {
         let s = section_of(x)
         if s == "methods" && owners.contains(owner_of(x.name)) {
-            let _ = members.update_or_insert(owner_of(x.name), { => [x.clone()] }, { mut xs => xs.push(x.clone()) })
+            members.push_entry(owner_of(x.name), x.clone())
         } else {
-            let _ = groups.update_or_insert(s, { => [x.clone()] }, { mut xs => xs.push(x.clone()) })
+            groups.push_entry(s, x.clone())
         }
     }
     let md = std.bytes.Bytes.new()
