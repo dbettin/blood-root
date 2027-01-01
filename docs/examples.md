@@ -25,7 +25,7 @@ fn ex_count_rows() needs { std.sys.Stdio } fails { std.sys.IoError, csv.Error } 
 | Copy | Copies the program. |
 | Run | POSTs the program to `build`. |
 
-If the server returns a `wasm32-wasip1` module, the page runs it in a worker, with stdout and exit only, for at most 5 seconds. The docs site's server is `apps/docsmcp`.
+If the server returns a `wasm32-wasip1` module, the page runs it in a worker, with stdout and exit only, for at most 5 seconds. The docs site's server is [`apps/server`](https://github.com/dbettin/blood-docs/tree/main/apps/server) in blood-docs.
 
 An example with a `dep` sends that package's name in an `X-Blood-Deps` header. The whole program starts with a comment holding the command that adds the package. That command is `add` when it's set, or `blood pkg add DEP` for Blood's own packages.
 

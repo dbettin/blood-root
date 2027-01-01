@@ -25,7 +25,7 @@ The README and guides keep their raw HTML, so only pass `--guide` for a project 
 This is the command that builds it, from the [Bloody MCP repository](https://github.com/dbettin/bloody-mcp):
 
 ```sh
-bloodroot . site/dist --rev v0.2.0 \
+bloodroot . site/dist --title "Bloody MCP" --rev v0.3.1 \
   --repo https://github.com/dbettin/bloody-mcp \
   --style site/style \
   --guide docs/installation.md --guide docs/servers.md \
