@@ -1,0 +1,447 @@
+namespace vials_docs
+
+// A reference page's HTML, from what the Markdown renderer makes of `markdown`'s output: an index
+// of every item with its first sentence, then a card per item with its signature, its text, its
+// example and its methods. Every id the page had stays, on the card or method that holds it.
+
+/// How `page` lays a page out.
+pub struct Options {
+    /// Names drop the first of these that fits, in the index: `std.time.` makes `std.time.Date`
+    /// read `Date`.
+    pub prefixes: Vec<str>
+    /// Where the page's script POSTs an example to compile it to wasm32-wasip1, such as
+    /// `/api/build`. "" leaves the Run button off.
+    pub build: str
+    /// The folder `vials-docs.css` and `vials-docs.js` are served from, such as `assets/`, which the
+    /// page links to; "" when the site includes them itself.
+    pub assets: str
+}
+
+priv struct Entry {
+    priv id: str
+    priv name: str
+    priv kind: str
+    priv url: str
+    priv file: str
+    priv of: str
+    priv body: str
+    /// With `top` and `body` as the inner HTML of its code blocks.
+    priv ex: Option<Example>
+    /// Indexes of its methods and operations in the page's entries.
+    priv members: Vec<u64>
+}
+
+/// What a page is made of, in order.
+priv enum Block {
+    /// An `<h2>`, with the kind of what its section holds.
+    Heading { html: str, id: str, title: str },
+    Entry(u64),
+    /// The type a run of methods belongs to when it has no entry of its own.
+    Owner { id: str, name: str },
+    Impls(str),
+    Raw(str),
+}
+
+/// The kind an item in the section with heading id `id` is, as its label and class.
+priv fn kind_of(id: str) -> str {
+    for (_, title, kind) in sections() { if vials_docs.text.slugify(title) == id { return kind.clone() } }
+    ""
+}
+
+/// The text of some HTML: tags dropped, references unescaped.
+priv fn text_of(h: [u8]) -> str {
+    let out = std.bytes.Bytes.with_capacity(h.len())
+    let i: u64 = 0
+    while i < h.len() {
+        if h[i] == '<' {
+            i = std.bytes.find_byte(h, i, h.len(), '>') + 1
+        } else {
+            out.push_byte(h[i])
+            i += 1
+        }
+    }
+    html.decode_entities(std.text.from_utf8_lossy(out.view_of()))
+}
+
+/// `html` without its `<a>` tags, for a `<summary>`, which a link inside would fight for focus.
+priv fn unlinked(html: str) -> str {
+    let h: [u8] = html
+    let out = std.bytes.Bytes.with_capacity(h.len())
+    let i: u64 = 0
+    while i < h.len() {
+        let open = i + 2 < h.len() && h[i] == '<' && h[i + 1] == 'a' && (h[i + 2] == ' ' || h[i + 2] == '>')
+        let close = i + 3 < h.len() && h[i] == '<' && h[i + 1] == '/' && h[i + 2] == 'a' && h[i + 3] == '>'
+        if open || close {
+            i = std.bytes.find_byte(h, i, h.len(), '>') + 1
+        } else {
+            out.push_byte(h[i])
+            i += 1
+        }
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+/// The tag at `at`, without its `>`, for `tag_attr`.
+priv fn open_tag(h: [u8], at: u64) -> str {
+    std.text.from_utf8_lossy(h[at..std.bytes.find_byte(h, at, h.len(), '>')])
+}
+
+/// Whether the tag at `at` has the attribute `key`, with or without a value.
+priv fn has_attr(h: [u8], at: u64, key: str) -> bool {
+    let tag = h[at..std.bytes.find_byte(h, at, h.len(), '>')]
+    vials_docs.text.find_from(tag, 0, " $key") < tag.len()
+}
+
+/// The inner HTML of the next `<pre><code>` at or after `at`, and where its `</figure>` ends.
+priv fn next_code(h: [u8], at: u64) -> (str, u64) {
+    let open = vials_docs.text.find_from(h, at, b"<pre><code>")
+    if open >= h.len() { return ("", h.len()) }
+    let from = open + 11
+    let to = vials_docs.text.find_from(h, from, b"</code></pre>")
+    let fig = vials_docs.text.find_from(h, to, b"</figure>")
+    let end = if fig < h.len() { fig + 9 } else { to + 13 }
+    (std.text.from_utf8_lossy(h[from..to]), end)
+}
+
+/// `std.time.` and `Date` for `std.time.Date`, as the dimmed path and the name.
+priv fn push_name(mut out: std.bytes.Bytes, name: str) {
+    let owner = owner_of(name)
+    let cut = if owner == "" { 0 } else { owner.len() + 1 }
+    if cut > 0 { out.push_str("<span class=\"bd-path\">${name[0..cut]}</span>") }
+    out.push_str(name[cut..name.len()])
+}
+
+priv fn shorter(name: str, prefixes: [str]) -> str {
+    for p in prefixes { if name.starts_with(p) && name.len() > p.len() { return name[p.len()..name.len()].clone() } }
+    name.clone()
+}
+
+/// The first sentence of the first paragraph in `doc`, as HTML: up to the first `.` followed by
+/// a space or the paragraph's end, outside any tag or element.
+pub fn first_sentence(doc: str) -> str {
+    let h: [u8] = doc
+    let p = vials_docs.text.find_from(h, 0, b"<p>")
+    if p >= h.len() { return "" }
+    let from = p + 3
+    let end = vials_docs.text.find_from(h, from, b"</p>")
+    let depth: u64 = 0
+    let i = from
+    while i < end {
+        let c = h[i]
+        if c == '<' {
+            let close = std.bytes.find_byte(h, i, end, '>')
+            if i + 1 < end && h[i + 1] == '/' { if depth > 0 { depth -= 1 } } else if !(close > 0 && h[close - 1] == '/') { depth += 1 }
+            i = close + 1
+            continue
+        }
+        if c == '.' && depth == 0 && (i + 1 == end || h[i + 1] == ' ' || h[i + 1] == '\n') {
+            return std.text.from_utf8_lossy(h[from..i + 1]).replace("\n", " ")
+        }
+        i += 1
+    }
+    std.text.from_utf8_lossy(h[from..end]).replace("\n", " ")
+}
+
+/// A method's signature for its line in the list: no `pub fn`, no owner, no `needs` or `fails`,
+/// and names without the first of `prefixes` they start with.
+priv fn short_sig(sig_html: str, owner: str, prefixes: [str]) -> str {
+    let t = text_of(sig_html)
+    for pre in ["pub fn ", "fn "] { if t.starts_with(pre) { t = t[pre.len()..t.len()].clone() } }
+    if t.starts_with("$owner.") { t = t[owner.len() + 1..t.len()].clone() }
+    for cut in [" needs {", " fails {"] {
+        let at = t.find(cut) catch { NotFound => continue }
+        t = t[0..at].clone()
+    }
+    if prefixes.len() > 0 && prefixes[0] != "" { t = t.replace(prefixes[0], "") }
+    vials_docs.text.highlight(t, "blood")
+}
+
+/// Splits an entry's body into its signature block and the rest.
+priv fn split_sig(body: str) -> (str, str) {
+    let b: [u8] = body
+    let open: [u8] = b"<pre class=\"ref-sig\">"
+    let at = vials_docs.text.find_from(b, 0, open)
+    if at >= b.len() { return ("", body.trim()) }
+    let end = vials_docs.text.find_from(b, at, b"</pre>") + 6
+    let sig = "<pre class=\"ref-sig bd-sig\">${std.text.from_utf8_lossy(b[at + open.len()..end])}"
+    (sig, "${std.text.from_utf8_lossy(b[0..at])}${std.text.from_utf8_lossy(b[end..b.len()])}".trim())
+}
+
+priv fn push_example(mut out: std.bytes.Bytes, e: Example, build: str) {
+    out.push_str("<div class=\"bd-ex\" data-main=\"${html.escape_attr(e.main)}\"")
+    if e.dep != "" { out.push_str(" data-dep=\"${html.escape_attr(e.dep)}\"") }
+    let add = if e.add != "" { e.add.clone() } else { "blood pkg add ${e.dep}" }
+    if e.dep != "" { out.push_str(" data-add=\"${html.escape_attr(add)}\"") }
+    out.push_str("><div class=\"bd-ex-bar\"><span class=\"bd-ex-t\">Example</span>")
+    out.push_str("<button type=\"button\" class=\"bd-ex-full\" aria-pressed=\"false\" title=\"Show the whole program\">main</button>")
+    out.push_str("<button type=\"button\" class=\"bd-ex-copy\" title=\"Copy the whole program\">Copy</button>")
+    if build != "" { out.push_str("<button type=\"button\" class=\"bd-ex-run\" title=\"Compile to WebAssembly and run it in your browser\"><span class=\"bd-tri\" aria-hidden=\"true\">▶</span> Run</button>") }
+    out.push_str("</div>")
+    if e.dep != "" { out.push_str("<pre class=\"bd-ex-code bd-ex-dep\" hidden><code><span class=\"t-com\">// ${html.escape_attr(add)}</span></code></pre>") }
+    if e.top != "" { out.push_str("<pre class=\"bd-ex-code bd-ex-top\"><code>${e.top}</code></pre>") }
+    out.push_str("<pre class=\"bd-ex-code bd-ex-head\" hidden><code>${vials_docs.text.highlight("${e.main} {", "blood")}</code></pre>")
+    out.push_str("<pre class=\"bd-ex-code bd-ex-body\"><code>${e.body}</code></pre>")
+    out.push_str("<pre class=\"bd-ex-code bd-ex-foot\" hidden><code>}</code></pre>")
+    out.push_str("<div class=\"bd-ex-out\" hidden aria-live=\"polite\"><pre></pre><span class=\"bd-ex-meta\"></span></div></div>")
+}
+
+priv fn push_src(mut out: std.bytes.Bytes, x: Entry, label: str) {
+    if x.url.is_empty() { return }
+    out.push_str("<a class=\"bd-src\" ${source_attrs(x.url, x.name)}>$label<span aria-hidden=\"true\"> ↗</span></a>")
+}
+
+priv fn push_entry(mut out: std.bytes.Bytes, ents: [Entry], k: u64, kind: str, o: Options) {
+    let x = ents[k]
+    let (sig, doc) = split_sig(x.body)
+    out.push_str("<article class=\"bd-item\" id=\"${x.id}\" data-n=\"${html.escape_attr(std.text.ascii_lower_str(x.name))}\"><header class=\"bd-head\">")
+    if kind != "" { out.push_str("<span class=\"bd-kind k-$kind\">$kind</span>") }
+    out.push_str("<a class=\"bd-name\" href=\"#${x.id}\">")
+    push_name(mut out, x.name)
+    out.push_str("</a>")
+    push_src(mut out, x, x.file)
+    out.push_str("</header>$sig")
+    if doc != "" { out.push_str("<div class=\"bd-doc\">$doc</div>") }
+    if x.ex is .Some(e) { push_example(mut out, e, o.build) }
+    if !x.members.is_empty() {
+        out.push_str("<details class=\"bd-members\" id=\"of-${x.id}\" open><summary>${if x.of == "" { "${x.members.len()} members" } else { x.of.clone() }}</summary><ul>")
+        for m in x.members {
+            let y = ents[m]
+            let (msig, mdoc) = split_sig(y.body)
+            let one = first_sentence(mdoc)
+            out.push_str("<li class=\"bd-m\" id=\"${y.id}\" data-n=\"${html.escape_attr(std.text.ascii_lower_str(y.name))}\"><details><summary><code class=\"bd-msig\">${short_sig(msig, x.name, o.prefixes)}</code>")
+            if one != "" { out.push_str("<span class=\"bd-one\">${unlinked(one)}</span>") }
+            out.push_str("</summary><div class=\"bd-mbody\">$msig")
+            if mdoc != "" { out.push_str("<div class=\"bd-doc\">$mdoc</div>") }
+            if y.ex is .Some(e) { push_example(mut out, e, o.build) }
+            push_src(mut out, y, "source")
+            out.push_str("</div></details></li>")
+        }
+        out.push_str("</ul></details>")
+    }
+    out.push_str("</article>")
+}
+
+/// The trait implementations as a table: a row per type, with the traits it implements.
+priv fn push_impls(mut out: std.bytes.Bytes, rendered: str, prefixes: [str]) {
+    let h: [u8] = rendered
+    let rows: Map<str, Vec<str>> = Map.new()
+    let types: Vec<str> = []
+    let open: [u8] = b"<code id=\""
+    let i = vials_docs.text.find_from(h, 0, open)
+    while i < h.len() {
+        let id = vials_docs.text.upto(h, i + open.len(), b"\"")
+        let from = std.bytes.find_byte(h, i, h.len(), '>') + 1
+        let text = vials_docs.text.upto(h, from, b"</code>")
+        let plain = html.decode_entities(text)
+        let at = plain.find(" for ") ?? plain.len()
+        let tr = plain[0..at].clone()
+        let ty = if at < plain.len() { shorter(plain[at + 5..plain.len()].clone(), prefixes) } else { "" }
+        let short = tr[owner_of(tr).len() + (if owner_of(tr) == "" { 0 } else { 1 })..tr.len()].clone()
+        let cell = "<code id=\"$id\" title=\"${html.escape_attr(plain)}\">${html.escape_attr(short)}</code>"
+        if !rows.contains(ty) { types.push(ty.clone()) }
+        rows.push_entry(ty, cell)
+        i = vials_docs.text.find_from(h, from, open)
+    }
+    types.sort_by { a, b => locale_compare(a, b) }
+    out.push_str("<div class=\"bd-impls\"><table><tbody>")
+    for ty in types {
+        out.push_str("<tr><th>${html.escape_attr(ty)}</th><td>${std.text.join(rows.lookup(ty) ?? [], " ")}</td></tr>")
+    }
+    out.push_str("</tbody></table></div>")
+}
+
+/// A page's HTML laid out as a reference, when it holds `markdown`'s items: else unchanged.
+pub fn page(rendered: str, o: Options) -> str {
+    let h: [u8] = rendered
+    let start = vials_docs.text.find_from(h, 0, START)
+    if start >= h.len() { return rendered.clone() }
+    let blocks: Vec<Block> = []
+    let ents: Vec<Entry> = []
+    // The entry text goes to, the top-level entry whose members are being read, and the depth of
+    // `<div>`s inside a member list.
+    let cur: Option<u64> = .None
+    let top: Option<u64> = .None
+    let in_members = false
+    let depth: u64 = 0
+    let i = start + START.len()
+    let copied = i
+    let raw = std.bytes.Bytes.new()
+    loop {
+        let at = std.bytes.find_byte(h, i, h.len(), '<')
+        // A card is the marker with its name link before the marker closes; other HTML that looks
+        // like one is copied as it is.
+        let item = vials_docs.text.starts_at(h, at, ITEM_MARK)
+            && vials_docs.text.find_from(h, at, NAME_MARK) < vials_docs.text.find_from(h, at, b"</div>")
+        let heading = vials_docs.text.starts_at(h, at, b"<h2 id=\"")
+        let owner = vials_docs.text.starts_at(h, at, OWNER_MARK)
+        let members = vials_docs.text.starts_at(h, at, MEMBERS_MARK)
+        let sub = vials_docs.text.starts_at(h, at, SUB_MARK)
+        let example = vials_docs.text.starts_at(h, at, EXAMPLE_MARK)
+        let impls = vials_docs.text.starts_at(h, at, IMPLS_MARK)
+        let close = in_members && vials_docs.text.starts_at(h, at, b"</div>")
+        if in_members && vials_docs.text.starts_at(h, at, b"<div") && !item { depth += 1 }
+        if close && depth > 0 {
+            depth -= 1
+            i = at + 1
+            continue
+        }
+        let ends = at >= h.len() || item || heading || owner || members || sub || example || impls || close
+        if !ends {
+            i = at + 1
+            continue
+        }
+        // The text since the last marker belongs to the entry being read, or to the page.
+        let text = std.text.from_utf8_lossy(h[copied..at])
+        if cur is .Some(k) { ents[k].body.push(text) } else { raw.push_str(text) }
+        if at >= h.len() { break }
+        if item {
+            let id = vials_docs.text.upto(h, at + ITEM_MARK.len(), b"\"")
+            let from = vials_docs.text.find_from(h, vials_docs.text.find_from(h, at, NAME_MARK), b">") + 1
+            let name = text_of(h[from..vials_docs.text.find_from(h, from, b"</a>")])
+            let of_at = vials_docs.text.find_from(h, at, OF_MARK)
+            let head_end = vials_docs.text.find_from(h, at, b"</div>")
+            let of = if of_at < head_end { vials_docs.text.upto(h, std.bytes.find_byte(h, of_at, h.len(), '>') + 1, b"</a>") } else { "" }
+            let src_at = vials_docs.text.find_from(h, at, SRC_MARK)
+            let has_src = src_at < head_end
+            let url = if has_src { tag_attr(open_tag(h, src_at), "href") } else { "" }
+            let file = if has_src { vials_docs.text.upto(h, std.bytes.find_byte(h, src_at, h.len(), '>') + 1, " ↗") } else { "" }
+            ents.push(Entry { id, name, kind: "", url, file, of, body: "", ex: .None, members: [] })
+            let k = ents.len() - 1
+            if in_members && top is .Some(t) {
+                ents[t].members.push(k)
+            } else {
+                if raw.len() > 0 { blocks.push(.Raw(std.text.from_utf8_lossy(raw.view_of()))); raw.clear() }
+                blocks.push(.Entry(k))
+                top = .Some(k)
+            }
+            cur = .Some(k)
+            i = head_end + 6
+        } else if heading {
+            if raw.len() > 0 { blocks.push(.Raw(std.text.from_utf8_lossy(raw.view_of()))); raw.clear() }
+            let end = vials_docs.text.find_from(h, at, b"</h2>") + 5
+            let id = vials_docs.text.upto(h, at + 8, b"\"")
+            let inner = h[std.bytes.find_byte(h, at, h.len(), '>') + 1..end - 5]
+            blocks.push(.Heading { html: std.text.from_utf8_lossy(h[at..end]), id, title: text_of(inner).replace("#", "").trim() })
+            cur = .None
+            top = .None
+            i = end
+        } else if owner {
+            if raw.len() > 0 { blocks.push(.Raw(std.text.from_utf8_lossy(raw.view_of()))); raw.clear() }
+            let end = vials_docs.text.find_from(h, at, b"</p>") + 4
+            let id = vials_docs.text.upto(h, at + OWNER_MARK.len(), b"\"")
+            blocks.push(.Owner { id, name: text_of(h[at..end]) })
+            cur = .None
+            top = .None
+            i = end
+        } else if members {
+            in_members = true
+            depth = 0
+            cur = .None
+            i = std.bytes.find_byte(h, at, h.len(), '>') + 1
+        } else if sub {
+            cur = .None
+            i = vials_docs.text.find_from(h, at, b"</p>") + 4
+        } else if close {
+            in_members = false
+            cur = .None
+            i = at + 6
+        } else if impls {
+            let end = vials_docs.text.find_from(h, at, b"</p>") + 4
+            blocks.push(.Impls(std.text.from_utf8_lossy(h[at..end])))
+            cur = .None
+            i = end
+        } else {
+            // An example: its marker, then the code above `main` when it has some, then `main`'s.
+            let tag = open_tag(h, at)
+            let main = tag_attr(tag, "data-main")
+            let dep = tag_attr(tag, "data-dep")
+            let add = tag_attr(tag, "data-add")
+            let after = vials_docs.text.find_from(h, at, b"</p>") + 4
+            let (first, e1) = next_code(h, after)
+            let has_top = has_attr(h, at, "data-top")
+            let (second, e2) = if has_top { next_code(h, e1) } else { ("", e1) }
+            let ex = if has_top { Example { top: first, body: second, main, dep, add } } else { Example { top: "", body: first, main, dep, add } }
+            if cur is .Some(k) { ents[k].ex = .Some(ex) }
+            i = e2
+        }
+        copied = i
+    }
+    if raw.len() > 0 { blocks.push(.Raw(std.text.from_utf8_lossy(raw.view_of()))) }
+    render(h[0..start], blocks, ents, o)
+}
+
+/// The index's rows for one section, under a heading with how many items it has.
+priv fn push_group(mut out: std.bytes.Bytes, kind: str, id: str, title: str, n: u64, rows: [u8]) {
+    if n == 0 { return }
+    out.push_str("<tbody><tr class=\"bd-group\"><th colspan=\"3\" scope=\"rowgroup\"><a class=\"bd-kind k-$kind\" href=\"#$id\">$title</a><b>$n</b></th></tr>")
+    out.push_bytes(rows)
+    out.push_str("</tbody>")
+}
+
+/// A link to a section in the index, with how many items it has.
+priv fn push_chip(mut out: std.bytes.Bytes, kind: str, id: str, title: str, n: u64) {
+    if n > 0 { out.push_str("<a class=\"bd-chip\" href=\"#$id\"><span class=\"bd-kind k-$kind\">$title</span><b>$n</b></a>") }
+}
+
+priv fn render(before: [u8], blocks: [Block], ents: [Entry], o: Options) -> str {
+    // The index: every top-level item with its kind and first sentence, by section.
+    let index = std.bytes.Bytes.new()
+    let rows = std.bytes.Bytes.new()
+    let kinds = std.bytes.Bytes.new()
+    let total: u64 = 0
+    let kind = ""
+    let count: u64 = 0
+    let section_id = ""
+    let section_title = ""
+    for b in blocks {
+        match b {
+            .Heading { id, title, .. } => {
+                push_chip(mut kinds, kind, section_id, section_title, count)
+                push_group(mut index, kind, section_id, section_title, count, rows.view_of())
+                rows.clear()
+                kind = kind_of(id)
+                section_id = id.clone()
+                section_title = title.clone()
+                count = 0
+            }
+            .Entry(k) => {
+                let x = ents[k]
+                let (_, doc) = split_sig(x.body)
+                let one = first_sentence(doc)
+                rows.push_str("<tr data-n=\"${html.escape_attr(std.text.ascii_lower_str(x.name))}\"><td><a href=\"#${x.id}\">${html.escape_attr(shorter(x.name, o.prefixes)).replace(".", ".<wbr>").replace("_", "_<wbr>")}</a></td><td>${if one == "" { "<span class=\"bd-none\">No description.</span>" } else { one }}</td><td>")
+                let n = x.members.len()
+                if n > 0 { rows.push_str("<span class=\"bd-count\" title=\"$n more inside\">+$n</span>") }
+                rows.push_str("</td></tr>")
+                count += 1
+                total += 1 + x.members.len()
+            }
+            _ => {}
+        }
+    }
+    push_chip(mut kinds, kind, section_id, section_title, count)
+    push_group(mut index, kind, section_id, section_title, count, rows.view_of())
+
+    let out = std.bytes.Bytes.with_capacity(before.len() * 2 + index.len())
+    out.push_bytes(before)
+    if o.assets != "" { out.push_str("<link rel=\"stylesheet\" href=\"${html.escape_attr(o.assets)}vials-docs.css\"><script src=\"${html.escape_attr(o.assets)}vials-docs.js\" defer></script>") }
+    out.push_str("<h2 id=\"all-items\">All items</h2><div class=\"bd-glance\"${if o.build == "" { "" } else { " data-build=\"${html.escape_attr(o.build)}\"" }}><div class=\"bd-glance-top\">")
+    out.push_str("<input type=\"search\" class=\"bd-filter\" placeholder=\"Filter $total items\" aria-label=\"Filter $total items\" autocomplete=\"off\" spellcheck=\"false\" hidden><div class=\"bd-chips\">")
+    out.push_bytes(kinds.view_of())
+    out.push_str("</div></div><table class=\"bd-index\"><colgroup><col><col><col></colgroup>")
+    out.push_bytes(index.view_of())
+    out.push_str("</table></div>\n")
+    kind = ""
+    for b in blocks {
+        match b {
+            .Heading { html, id, .. } => {
+                kind = kind_of(id)
+                out.push_str(html)
+            }
+            .Entry(k) => push_entry(mut out, ents, k, kind, o),
+            .Owner { id, name } => out.push_str("<h3 class=\"bd-owner\" id=\"$id\">${html.escape_attr(name)}</h3>"),
+            .Impls(html) => push_impls(mut out, html, o.prefixes),
+            .Raw(text) => out.push_str(text),
+        }
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}

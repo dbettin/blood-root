@@ -1,0 +1,80 @@
+namespace vials_docs.cli
+
+// `vials-docs serve`: a docs site Vials Docs wrote, over HTTP, with its MCP server at /docs/mcp.
+
+/// `vials-docs serve`'s settings, from its arguments.
+@derive(cli.Command, Eq, Show)
+pub struct ServeArgs {
+    @cli.Command(positional: true, value_name: "OUT", help: "The site vials-docs wrote")
+    pub dir: str = "docs/api"
+    @cli.Command(env: "PORT", help: "The port to listen on")
+    pub port: u16 = 8000
+    @cli.Command(long: "host", value_name: "NAME", help: "A host name readers reach the site by, such as docs.example.com; repeat it for more. With any, it listens on every interface, MCP refuses other names, and a proxy in front should add HTTPS. Without, it listens on 127.0.0.1 only")
+    pub hosts: Vec<str>
+}
+
+/// The path `http.serve_file` serves for a request path: `/servers` is the page `servers.html`,
+/// as static hosts serve it, and every other path stays as it is.
+pub fn page_path(path: str) -> str {
+    let last = path[(path.rfind("/") ?? 0) + 1..path.len()].clone()
+    if last == "" || last.contains(".") { path.clone() } else { "$path.html" }
+}
+
+/// The site's files around the MCP endpoint beneath it, which answers `mcp_path`.
+pub layer SiteFiles(move dir: str, move mcp_path: str): http.Exchange needs { http.Exchange, std.sys.Fs } {
+    fn handle(meta: http.RequestMeta, mut req: http.Request, body: http.CompletedBody) -> http.Outcome {
+        let path = std.text.from_utf8_lossy(req.path())
+        if path == mcp_path {
+            // Someone who opens the endpoint in a browser gets the page that explains it.
+            if req.method() == .Get && (req.header("accept") ?? "").contains("text/html") {
+                return .Reply(http.Response.text(302, "").with_header("location", "/${vials_docs.gen.MCP_PAGE}.html"))
+            }
+            return http.Exchange.handle(meta, mut req, body)
+        }
+        .Reply(http.serve_file(std.path.OsPath.from_str(dir), page_path(path), req))
+    }
+
+    ..
+}
+
+/// `vials-docs serve [OUT]`: serves the site in OUT and its MCP server until the process ends.
+pub fn serve_site(a: ServeArgs) -> u8 needs { std.sys.Host, http.SseHub } {
+    if a.port == 0 { return cli.report(cli.refuse("error: --port must be from 1 to 65535")) }
+    let dir = if a.dir.ends_with("/") { a.dir[0..a.dir.len() - 1].clone() } else { a.dir.clone() }
+    let (api, title) = vials_docs.mcp.load(dir, vials_docs.gen.OVERVIEW) catch {
+        _ => {
+            std.sys.Stdio.eprintln("vials-docs serve: no docs in $dir; write them with `vials-docs PROJECT $dir` first")
+            return 1
+        }
+    }
+    let public = !a.hosts.is_empty()
+    let options = bloody.http.Options { path: vials_docs.gen.MCP_PATH, address: if public { "0.0.0.0" } else { "127.0.0.1" }, allowed_hosts: a.hosts.clone(), workers: 0 }
+    std.sys.Stdio.eprintln("vials-docs serve: $title on ${if public { "every interface" } else { "127.0.0.1" }}:${a.port}, MCP at ${vials_docs.gen.MCP_PATH}")
+    provide {
+        vials_docs.mcp.Server(move api, move title),
+        bloody.http.Hooks.None,
+        bloody.http.Tokens.None,
+        bloody.http.Fanout.None,
+        bloody.http.Listeners.Local,
+        bloody.http.Runner.Pool,
+        bloody.http.Endpoint(options),
+        SiteFiles(move dir, vials_docs.gen.MCP_PATH.clone()),
+        http.WorkerLane.None,
+        http.PipeLane.None,
+        http.Ticker.None,
+    } {
+        try {
+            http.serve_exchange(a.port, http.ServeOptions { addr: if public { http.ANY_ADDR } else { http.LOOPBACK } })?
+            0
+        } catch {
+            std.sys.IoError { kind, path } => {
+                std.sys.Stdio.eprintln("vials-docs serve: cannot serve on :${a.port} ($kind $path)")
+                1
+            },
+            conflict => {
+                std.sys.Stdio.eprintln("vials-docs serve: routes conflict: ${std.text.show(conflict)}")
+                1
+            },
+        }
+    }
+}

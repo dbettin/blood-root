@@ -1,0 +1,12 @@
+/// `vials_docs.text`: the text tools Vials Docs is made of. Turns Markdown into HTML with headings,
+/// code blocks and links, highlights Blood code, and finds the names in a page that have docs of
+/// their own. Pure: no capabilities.
+Package {
+    name: "vials_docs.text"
+    src: "."
+    caps: []
+    deps: [
+        Dep { name: "md", source: .Blood }
+        Dep { name: "html", source: .Blood }
+    ]
+}
