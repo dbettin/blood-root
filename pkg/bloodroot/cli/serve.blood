@@ -2,54 +2,15 @@ namespace bloodroot.cli
 
 // `bloodroot serve`: a docs site Bloodroot wrote, over HTTP, with its MCP server at /docs/mcp.
 
-priv const SERVE_USAGE: str = "usage: bloodroot serve [OUT] [--port PORT] [--host NAME]...
-
-Serves the docs site in OUT (default docs/api), which bloodroot wrote, over HTTP: its pages, and
-an MCP server at /docs/mcp with search_api, lookup_api and read_api. Put it behind a proxy that
-adds HTTPS, and pass the MCP address to bloodroot's --mcp-url so the MCP page shows it.
-
-  --port PORT   the port to listen on (default 8000, or $$PORT)
-  --host NAME   a host name readers reach the site by, such as docs.example.com; repeat it for
-                more. With any, it listens on every interface and MCP refuses other names.
-                Without, it listens on 127.0.0.1 only
-"
-
 /// `bloodroot serve`'s settings, from its arguments.
-@derive(Eq, Show)
+@derive(cli.Command, Eq, Show)
 pub struct ServeArgs {
+    @cli.Command(positional: true, value_name: "OUT", help: "The site bloodroot wrote")
     pub dir: str = "docs/api"
+    @cli.Command(env: "PORT", help: "The port to listen on")
     pub port: u16 = 8000
-    pub hosts: Vec<str> = []
-}
-
-/// `args` read as `bloodroot serve`'s arguments, or why they can't be: "" when they ask for help.
-/// `env_port` is `$PORT`, which a `--port` overrides.
-pub fn parse_serve(args: [str], env_port: Option<str>) -> Result<ServeArgs, str> {
-    let a = ServeArgs {}
-    let port = env_port.clone() ?? ""
-    let plain: Vec<str> = []
-    let i: u64 = 0
-    while i < args.len() {
-        let x = args[i].clone()
-        if x == "-h" || x == "--help" { return .Err("") }
-        if x == "--port" || x == "--host" {
-            if i + 1 >= args.len() { return .Err("$x needs a value") }
-            if x == "--port" { port = args[i + 1].clone() } else { a.hosts.push(args[i + 1].clone()) }
-            i += 2
-            continue
-        }
-        if x.starts_with("-") { return .Err("unknown flag $x") }
-        plain.push(x)
-        i += 1
-    }
-    if plain.len() > 1 { return .Err("too many arguments") }
-    if plain.len() == 1 { a.dir = plain[0].clone() }
-    if port != "" {
-        let n = std.num.parse_u64(port) catch { std.Malformed { .. } => return .Err("bad port $port"), std.Overflow { .. } => return .Err("bad port $port") }
-        if n == 0 || n > 65535 { return .Err("bad port $port") }
-        a.port = n.to_u16()
-    }
-    .Ok(a)
+    @cli.Command(long: "host", value_name: "NAME", help: "A host name readers reach the site by, such as docs.example.com; repeat it for more. With any, it listens on every interface, MCP refuses other names, and a proxy in front should add HTTPS. Without, it listens on 127.0.0.1 only")
+    pub hosts: Vec<str>
 }
 
 /// The path `http.serve_file` serves for a request path: `/servers` is the page `servers.html`,
@@ -77,18 +38,8 @@ pub layer SiteFiles(move dir: str, move mcp_path: str): http.Exchange needs { ht
 }
 
 /// `bloodroot serve [OUT]`: serves the site in OUT and its MCP server until the process ends.
-pub fn serve_site(args: [str]) -> u8 needs { std.sys.Host, std.tasks.Tasks, http.SseHub } {
-    let a = match parse_serve(args, std.sys.Env.var("PORT")) {
-        .Ok(a) => a,
-        .Err("") => {
-            std.sys.Stdio.write_out(SERVE_USAGE) ?? ()
-            return 0
-        },
-        .Err(why) => {
-            std.sys.Stdio.eprintln("bloodroot serve: $why\n\n$SERVE_USAGE")
-            return 2
-        },
-    }
+pub fn serve_site(a: ServeArgs) -> u8 needs { std.sys.Host, http.SseHub } {
+    if a.port == 0 { return cli.report(cli.refuse("error: --port must be from 1 to 65535")) }
     let dir = if a.dir.ends_with("/") { a.dir[0..a.dir.len() - 1].clone() } else { a.dir.clone() }
     let api = bloodroot.mcp.empty()
     let title = try {

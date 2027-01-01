@@ -69,17 +69,13 @@ test "README links that are relative point at the repository" {
 }
 
 test "the command's arguments" {
-    let a = parse_args(["../thing", "--rev", "v2", "--markdown"])
-    assert a is .Ok(_)
-    let .Ok(got) = a else { return }
-    assert got.project == "../thing" && got.out == "../thing/docs/api" && got.rev == .Some("v2") && got.markdown
-    assert parse_args(["--help"]) == .Err("")
-    assert parse_args(["--rev"]) == .Err("--rev needs a value")
-    assert parse_args(["--nope"]) == .Err("unknown flag --nope")
-    let .Ok(b) = parse_args(["--no-badge"]) else { assert false; return }
-    assert got.badge && !b.badge
-    let .Ok(c) = parse_args(["--no-issues"]) else { assert false; return }
-    assert got.issues && !c.issues && c.badge
+    let got: Args = cli.parse(["../thing", "--rev", "v2", "--markdown", "--no-badge"]) catch { _ => { assert false; return } }
+    assert got.project == "../thing" && got.out == .None && got.rev == .Some("v2") && got.markdown && got.no_badge && !got.no_issues
+    let cases: Vec<(Vec<str>, u8)> = [(["--help"], 0), (["--rev"], 2), (["--nope"], 2), (["a", "b", "c"], 2)]
+    for (args, code) in cases {
+        let _parsed: Args = cli.parse(args) catch { u => { assert u.code == code; continue } }
+        assert false
+    }
 }
 
 /// `x`'s card as the package site builds a community page: the Markdown is the site's, so it's
@@ -125,9 +121,10 @@ test "search rows for headings use the ids the rendered page has" {
 
 test "a guide is named by its file and titled by its heading" {
     assert read_guide("docs/Getting_started.md", "# Get `thing` [now](x.md)\n\nRead [this](y.md) first.\n") == Guide { path: "docs/Getting_started.md", slug: "getting-started", title: "Get thing now", about: "Read this first." }
-    let .Ok(a) = parse_args(["--title", "Bloodroot", "--guide", "b.md", "--foot", "about.md", "--guide", "a.md", "--style", "s", "--logo", "l.svg", "--notice", "TM", "--card", "c.png", "--url", "https://x.dev"]) else { assert false; return }
-    assert a.title == "Bloodroot"
-    assert a.guides == ["b.md", "a.md"] && a.foot == ["about.md"] && a.style == "s" && a.brand == Brand { logo: "l.svg", notice: "TM", card: "c.png", url: "https://x.dev" }
+    let a: Args = cli.parse(["--title", "Bloodroot", "--guide", "b.md", "--foot", "about.md", "--guide", "a.md", "--style", "s", "--logo", "l.svg", "--notice", "TM", "--card", "c.png", "--url", "https://x.dev"]) catch { _ => { assert false; return } }
+    assert a.title == .Some("Bloodroot")
+    assert a.guides == ["b.md", "a.md"] && a.foot == ["about.md"] && a.style == .Some("s")
+    assert a.logo == .Some("l.svg") && a.notice == .Some("TM") && a.card == .Some("c.png") && a.url == .Some("https://x.dev")
 }
 
 test "the MCP page shows the hosted server only when there is one, and the local one always" {
