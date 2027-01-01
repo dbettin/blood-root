@@ -228,14 +228,7 @@ pub fn group(items: Vec<Item>, page: (Item) -> str, move known: Map<str, str>) -
         let a = page(x)
         if a == "" { continue }
         let url = "$a.html#${bloodroot.anchor(x.name)}"
-        let row = "["
-        row.push(std.json.encode(x.name))
-        row.push(",")
-        row.push(std.json.encode(url))
-        row.push(",")
-        row.push(std.json.encode(search_text(x)))
-        row.push("]")
-        rows.push(row)
+        rows.push(std.json.encode<Vec<str>>([x.name.clone(), url.clone(), search_text(x)]))
         home.insert(x.name.clone(), url)
         if !groups.contains(a) { pages.push(a.clone()) }
         let _ = groups.update_or_insert(a, { => [x.clone()] }, { mut xs => xs.push(x.clone()) })
@@ -245,14 +238,16 @@ pub fn group(items: Vec<Item>, page: (Item) -> str, move known: Map<str, str>) -
 }
 
 /// Writes index.json: the page slugs in sidebar order and every item.
-pub fn write_index(out: str, slugs: [str], rows: [str]) needs { std.sys.Fs } fails { std.sys.IoError } {
-    let pages: Vec<str> = []
-    for s in slugs {
-        let q = ""
-        q.push(std.json.encode(s))
-        pages.push(q)
-    }
-    write(std.path.join(out, "index.json"), "{\"pages\":[${std.text.join(pages, ",")}],\"items\":[${std.text.join(rows.to_vec(), ",")}]}")?
+pub fn write_index(out: str, slugs: [str], rows: [str]) needs { std.sys.Fs } fails { std.sys.IoError, std.json.Bad } {
+    let w = std.json.Writer.new()
+    w.begin_object()
+    w.field("pages", slugs.to_vec())
+    w.key("items")
+    w.begin_array()
+    for r in rows { w.raw(r)? }
+    w.end_array()
+    w.end_object()
+    write(std.path.join(out, "index.json"), w.finish())?
 }
 
 /// The examples in the file `path`, by item, or none when there's no such file. `dep` is the

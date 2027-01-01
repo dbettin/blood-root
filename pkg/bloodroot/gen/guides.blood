@@ -152,14 +152,8 @@ pub fn heading_rows(title: str, slug: str, md: str) -> Vec<str> {
             if lines[end].trim().starts_with("```") { inside = !inside }
             end += 1
         }
-        let row = "["
-        row.push(std.json.encode("$title: ${heading.replace("`", "")}"))
-        row.push(",")
-        row.push(std.json.encode("$slug.html#$id"))
-        row.push(",")
-        row.push(std.json.encode(link_text(first_paragraph(std.text.join(lines.slice(i + 1, end), "\n"))).replace("`", "")))
-        row.push("]")
-        rows.push(row)
+        let about = link_text(first_paragraph(std.text.join(lines.slice(i + 1, end), "\n"))).replace("`", "")
+        rows.push(std.json.encode<Vec<str>>(["$title: ${heading.replace("`", "")}", "$slug.html#$id", about]))
     }
     rows
 }
