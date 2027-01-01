@@ -391,8 +391,7 @@ pub fn write_html(out: str, g: Generated, build: str, style: str = "", brand: Br
     if brand.card != "" && !brand.url.starts_with("https://") { fail Failed { why: "--card needs --url, the site's https:// address" } }
     let whole = !g.guides.is_empty()
     let index = std.sys.Fs.read_text(std.path.join(out, INDEX))?
-    let rows = index.find("\"items\":") ?? index.len()
-    let items = index[rows + 8..index.len() - 1].clone()
+    let items = std.text.from_utf8_lossy(std.json.Cursor.new(index).field("items")?.raw()?)
     let pages: Map<str, str> = Map.new()
     pages.insert(OVERVIEW.clone(), "$OVERVIEW.html")
     for x in g.guides { pages.insert(x.slug.clone(), "${x.slug}.html") }
