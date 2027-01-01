@@ -17,15 +17,6 @@ pub struct Options {
     pub assets: str
 }
 
-/// An item's example as rendered: the inner HTML of its code blocks.
-priv struct Ex {
-    priv main: str
-    priv dep: str
-    priv add: str
-    priv top: str
-    priv body: str
-}
-
 priv struct Entry {
     priv id: str
     priv name: str
@@ -34,7 +25,8 @@ priv struct Entry {
     priv file: str
     priv of: str
     priv body: str
-    priv ex: Option<Ex>
+    /// With `top` and `body` as the inner HTML of its code blocks.
+    priv ex: Option<Example>
     /// Indexes of its methods and operations in the page's entries.
     priv members: Vec<u64>
 }
@@ -52,19 +44,8 @@ priv enum Block {
 
 /// The kind an item in the section with heading id `id` is, as its label and class.
 priv fn kind_of(id: str) -> str {
-    match id {
-        "traits" => "trait",
-        "structs" => "struct",
-        "enums" => "enum",
-        "refined-types" => "type",
-        "services" => "service",
-        "service-bundles" => "bundle",
-        "layers" => "layer",
-        "functions" => "fn",
-        "methods" => "fn",
-        "constants" => "const",
-        _ => "",
-    }
+    for (_, title, kind) in sections() { if bloodroot.text.slugify(title) == id { return kind.clone() } }
+    ""
 }
 
 /// The text of some HTML: tags dropped, references unescaped.
@@ -100,12 +81,9 @@ priv fn unlinked(html: str) -> str {
     std.text.from_utf8_lossy(out.view_of())
 }
 
-/// The value of the attribute `key` (as `key="`) in the tag at `at`, or "".
-priv fn attr(h: [u8], at: u64, key: str) -> str {
-    let close = std.bytes.find_byte(h, at, h.len(), '>')
-    let k = bloodroot.text.find_from(h[at..close], 0, " $key=\"")
-    if at + k >= close { return "" }
-    bloodroot.text.upto(h, at + k + key.len() + 3, b"\"")
+/// The tag at `at`, without its `>`, for `tag_attr`.
+priv fn open_tag(h: [u8], at: u64) -> str {
+    std.text.from_utf8_lossy(h[at..std.bytes.find_byte(h, at, h.len(), '>')])
 }
 
 /// Whether the tag at `at` has the attribute `key`, with or without a value.
@@ -189,11 +167,10 @@ priv fn split_sig(body: str) -> (str, str) {
     (sig, "${std.text.from_utf8_lossy(b[0..at])}${std.text.from_utf8_lossy(b[end..b.len()])}".trim())
 }
 
-priv fn push_example(mut out: std.bytes.Bytes, e: Ex, build: str) {
-    let main = html.decode_entities(e.main)
-    out.push_str("<div class=\"bd-ex\" data-main=\"${html.escape_attr(main)}\"")
+priv fn push_example(mut out: std.bytes.Bytes, e: Example, build: str) {
+    out.push_str("<div class=\"bd-ex\" data-main=\"${html.escape_attr(e.main)}\"")
     if e.dep != "" { out.push_str(" data-dep=\"${html.escape_attr(e.dep)}\"") }
-    let add = if e.add != "" { html.decode_entities(e.add) } else { "blood pkg add ${e.dep}" }
+    let add = if e.add != "" { e.add.clone() } else { "blood pkg add ${e.dep}" }
     if e.dep != "" { out.push_str(" data-add=\"${html.escape_attr(add)}\"") }
     out.push_str("><div class=\"bd-ex-bar\"><span class=\"bd-ex-t\">Example</span>")
     out.push_str("<button type=\"button\" class=\"bd-ex-full\" aria-pressed=\"false\" title=\"Show the whole program\">main</button>")
@@ -202,7 +179,7 @@ priv fn push_example(mut out: std.bytes.Bytes, e: Ex, build: str) {
     out.push_str("</div>")
     if e.dep != "" { out.push_str("<pre class=\"bd-ex-code bd-ex-dep\" hidden><code><span class=\"t-com\">// ${html.escape_attr(add)}</span></code></pre>") }
     if e.top != "" { out.push_str("<pre class=\"bd-ex-code bd-ex-top\"><code>${e.top}</code></pre>") }
-    out.push_str("<pre class=\"bd-ex-code bd-ex-head\" hidden><code>${bloodroot.text.highlight("$main {", "blood")}</code></pre>")
+    out.push_str("<pre class=\"bd-ex-code bd-ex-head\" hidden><code>${bloodroot.text.highlight("${e.main} {", "blood")}</code></pre>")
     out.push_str("<pre class=\"bd-ex-code bd-ex-body\"><code>${e.body}</code></pre>")
     out.push_str("<pre class=\"bd-ex-code bd-ex-foot\" hidden><code>}</code></pre>")
     out.push_str("<div class=\"bd-ex-out\" hidden aria-live=\"polite\"><pre></pre><span class=\"bd-ex-meta\"></span></div></div>")
@@ -210,7 +187,7 @@ priv fn push_example(mut out: std.bytes.Bytes, e: Ex, build: str) {
 
 priv fn push_src(mut out: std.bytes.Bytes, x: Entry, label: str) {
     if x.url.is_empty() { return }
-    out.push_str("<a class=\"bd-src\" href=\"${x.url}\" target=\"_blank\" rel=\"noopener\" title=\"${x.name} on GitHub\">$label<span aria-hidden=\"true\"> ↗</span></a>")
+    out.push_str("<a class=\"bd-src\" ${source_attrs(x.url, x.name)}>$label<span aria-hidden=\"true\"> ↗</span></a>")
 }
 
 priv fn push_entry(mut out: std.bytes.Bytes, ents: [Entry], k: u64, kind: str, o: Options) {
@@ -293,14 +270,14 @@ pub fn page(rendered: str, o: Options) -> str {
         let at = std.bytes.find_byte(h, i, h.len(), '<')
         // A card is the marker with its name link before the marker closes; other HTML that looks
         // like one is copied as it is.
-        let item = bloodroot.text.starts_at(h, at, b"<div class=\"ref-item\" id=\"")
-            && bloodroot.text.find_from(h, at, b"class=\"ref-name\"") < bloodroot.text.find_from(h, at, b"</div>")
+        let item = bloodroot.text.starts_at(h, at, ITEM_MARK)
+            && bloodroot.text.find_from(h, at, NAME_MARK) < bloodroot.text.find_from(h, at, b"</div>")
         let heading = bloodroot.text.starts_at(h, at, b"<h2 id=\"")
-        let owner = bloodroot.text.starts_at(h, at, b"<p class=\"ref-owner\" id=\"")
-        let members = bloodroot.text.starts_at(h, at, b"<div class=\"ref-members\"")
-        let sub = bloodroot.text.starts_at(h, at, b"<p class=\"ref-sub\">")
-        let example = bloodroot.text.starts_at(h, at, b"<p class=\"bd-example\"")
-        let impls = bloodroot.text.starts_at(h, at, b"<p class=\"ref-impls\">")
+        let owner = bloodroot.text.starts_at(h, at, OWNER_MARK)
+        let members = bloodroot.text.starts_at(h, at, MEMBERS_MARK)
+        let sub = bloodroot.text.starts_at(h, at, SUB_MARK)
+        let example = bloodroot.text.starts_at(h, at, EXAMPLE_MARK)
+        let impls = bloodroot.text.starts_at(h, at, IMPLS_MARK)
         let close = in_members && bloodroot.text.starts_at(h, at, b"</div>")
         if in_members && bloodroot.text.starts_at(h, at, b"<div") && !item { depth += 1 }
         if close && depth > 0 {
@@ -318,15 +295,15 @@ pub fn page(rendered: str, o: Options) -> str {
         if cur is .Some(k) { ents[k].body.push(text) } else { raw.push_str(text) }
         if at >= h.len() { break }
         if item {
-            let id = bloodroot.text.upto(h, at + 26, b"\"")
-            let from = bloodroot.text.find_from(h, bloodroot.text.find_from(h, at, b"class=\"ref-name\""), b">") + 1
+            let id = bloodroot.text.upto(h, at + ITEM_MARK.len(), b"\"")
+            let from = bloodroot.text.find_from(h, bloodroot.text.find_from(h, at, NAME_MARK), b">") + 1
             let name = text_of(h[from..bloodroot.text.find_from(h, from, b"</a>")])
-            let of_at = bloodroot.text.find_from(h, at, b"<a class=\"ref-of\"")
+            let of_at = bloodroot.text.find_from(h, at, OF_MARK)
             let head_end = bloodroot.text.find_from(h, at, b"</div>")
             let of = if of_at < head_end { bloodroot.text.upto(h, std.bytes.find_byte(h, of_at, h.len(), '>') + 1, b"</a>") } else { "" }
-            let src_at = bloodroot.text.find_from(h, at, b"<a class=\"ref-src\"")
+            let src_at = bloodroot.text.find_from(h, at, SRC_MARK)
             let has_src = src_at < head_end
-            let url = if has_src { attr(h, src_at, "href") } else { "" }
+            let url = if has_src { tag_attr(open_tag(h, src_at), "href") } else { "" }
             let file = if has_src { bloodroot.text.upto(h, std.bytes.find_byte(h, src_at, h.len(), '>') + 1, " ↗") } else { "" }
             ents.push(Entry { id, name, kind: "", url, file, of, body: "", ex: .None, members: [] })
             let k = ents.len() - 1
@@ -351,7 +328,7 @@ pub fn page(rendered: str, o: Options) -> str {
         } else if owner {
             if raw.len() > 0 { blocks.push(.Raw(std.text.from_utf8_lossy(raw.view_of()))); raw.clear() }
             let end = bloodroot.text.find_from(h, at, b"</p>") + 4
-            let id = bloodroot.text.upto(h, at + 25, b"\"")
+            let id = bloodroot.text.upto(h, at + OWNER_MARK.len(), b"\"")
             blocks.push(.Owner { id, name: text_of(h[at..end]) })
             cur = .None
             top = .None
@@ -375,14 +352,15 @@ pub fn page(rendered: str, o: Options) -> str {
             i = end
         } else {
             // An example: its marker, then the code above `main` when it has some, then `main`'s.
-            let main = attr(h, at, "data-main")
-            let dep = attr(h, at, "data-dep")
-            let add = attr(h, at, "data-add")
+            let tag = open_tag(h, at)
+            let main = tag_attr(tag, "data-main")
+            let dep = tag_attr(tag, "data-dep")
+            let add = tag_attr(tag, "data-add")
             let after = bloodroot.text.find_from(h, at, b"</p>") + 4
             let (first, e1) = next_code(h, after)
             let has_top = has_attr(h, at, "data-top")
             let (second, e2) = if has_top { next_code(h, e1) } else { ("", e1) }
-            let ex = if has_top { Ex { main, dep, add, top: first, body: second } } else { Ex { main, dep, add, top: "", body: first } }
+            let ex = if has_top { Example { top: first, body: second, main, dep, add } } else { Example { top: "", body: first, main, dep, add } }
             if cur is .Some(k) { ents[k].ex = .Some(ex) }
             i = e2
         }

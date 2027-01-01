@@ -39,22 +39,40 @@ pub fn no_example() -> Example { Example { top: "", body: "", main: "", dep: "" 
 /// What comes before a page's items in its Markdown, and where `page` puts its index.
 pub const START: str = "<div class=\"ref-start\"></div>"
 
-/// The sections of a reference page in order, each with its heading: traits, then types, then
-/// what you call. A type's functions are `methods`, apart from the ones called by a full name.
-priv fn sections() -> Vec<(str, str)> {
+// How `markdown` marks up a page's items, which `page` and `agent_markdown` read back: the start
+// of each tag, up to the value of its `id` for an item and an owner.
+priv const ITEM_MARK: str = "<div class=\"ref-item\" id=\""
+priv const NAME_MARK: str = "<a class=\"ref-name\""
+priv const OF_MARK: str = "<a class=\"ref-of\""
+priv const SRC_MARK: str = "<a class=\"ref-src\""
+priv const OWNER_MARK: str = "<p class=\"ref-owner\" id=\""
+priv const MEMBERS_MARK: str = "<div class=\"ref-members\""
+priv const SUB_MARK: str = "<p class=\"ref-sub\">"
+priv const EXAMPLE_MARK: str = "<p class=\"bd-example\""
+priv const IMPLS_MARK: str = "<p class=\"ref-impls\">"
+
+/// The sections of a reference page in order: each one's key, its heading, and the kind `page`
+/// labels its items with, or "". Traits, then types, then what you call. A type's functions are
+/// `methods`, apart from the ones called by a full name.
+priv fn sections() -> Vec<(str, str, str)> {
     [
-        ("trait", "Traits"),
-        ("struct", "Structs"),
-        ("enum", "Enums"),
-        ("refined", "Refined types"),
-        ("service", "Services"),
-        ("bundle", "Service bundles"),
-        ("layer", "Layers"),
-        ("fn", "Functions"),
-        ("methods", "Methods"),
-        ("const", "Constants"),
-        ("impl", "Trait implementations"),
+        ("trait", "Traits", "trait"),
+        ("struct", "Structs", "struct"),
+        ("enum", "Enums", "enum"),
+        ("refined", "Refined types", "type"),
+        ("service", "Services", "service"),
+        ("bundle", "Service bundles", "bundle"),
+        ("layer", "Layers", "layer"),
+        ("fn", "Functions", "fn"),
+        ("methods", "Methods", "fn"),
+        ("const", "Constants", "const"),
+        ("impl", "Trait implementations", ""),
     ]
+}
+
+/// The attributes of a link to the source of the item `name` at `url` on GitHub.
+priv fn source_attrs(url: str, name: str) -> str {
+    "href=\"${html.escape_attr(url)}\" target=\"_blank\" rel=\"noopener\" title=\"${html.escape_attr(name)} on GitHub\""
 }
 
 /// `std.Vec` for `std.Vec.push`, or "" for a name without a dot.
@@ -137,7 +155,7 @@ priv fn how_many(n: u64, what: str) -> str {
 /// together.
 priv fn push_example_md(mut md: std.bytes.Bytes, e: Example) {
     if e.body.is_empty() { return }
-    md.push_str("<p class=\"bd-example\" data-main=\"${html.escape_attr(e.main)}\"")
+    md.push_str("$EXAMPLE_MARK data-main=\"${html.escape_attr(e.main)}\"")
     if e.dep != "" { md.push_str(" data-dep=\"${html.escape_attr(e.dep)}\"") }
     if e.add != "" { md.push_str(" data-add=\"${html.escape_attr(e.add)}\"") }
     if e.top != "" { md.push_str(" data-top") }
@@ -150,9 +168,9 @@ priv fn push_example_md(mut md: std.bytes.Bytes, e: Example) {
 priv fn push_item(mut md: std.bytes.Bytes, x: Item, of: str, members: str) {
     let id = anchor(x.name)
     let held = if of == "" { "" } else { " data-of=\"$of\"" }
-    md.push_str("<div class=\"ref-item\" id=\"$id\"$held><a class=\"ref-name\" href=\"#$id\">${x.name}</a>")
-    if members != "" { md.push_str("<a class=\"ref-of\" href=\"#of-$id\">$members</a>") }
-    if x.url != "" { md.push_str("<a class=\"ref-src\" href=\"${x.url}\" target=\"_blank\" rel=\"noopener\" title=\"${x.name} on GitHub\">${x.file} ↗</a>") }
+    md.push_str("$ITEM_MARK$id\"$held>$NAME_MARK href=\"#$id\">${x.name}</a>")
+    if members != "" { md.push_str("$OF_MARK href=\"#of-$id\">$members</a>") }
+    if x.url != "" { md.push_str("$SRC_MARK ${source_attrs(x.url, x.name)}>${x.file} ↗</a>") }
     md.push_str("</div>\n\n${x.text}")
     push_example_md(mut md, x.example)
 }
@@ -184,7 +202,7 @@ pub fn markdown(items: [Item], file_url: str) -> str {
     }
     let md = std.bytes.Bytes.new()
     md.push_str("$START\n")
-    for (key, title) in sections() {
+    for (key, title, _) in sections() {
         let .Some(found) = groups.lookup(key) else { continue }
         md.push_str("\n## $title\n\n")
         let xs = found
@@ -196,14 +214,14 @@ pub fn markdown(items: [Item], file_url: str) -> str {
         if key == "impl" {
             let codes: Vec<str> = []
             for x in xs { codes.push("<code id=\"${anchor(x.name)}\">${x.text}</code>") }
-            md.push_str("<p class=\"ref-impls\">${std.text.join(codes, " ")}</p>\n\n")
+            md.push_str("$IMPLS_MARK${std.text.join(codes, " ")}</p>\n\n")
             continue
         }
         let owner = ""
         for x in xs {
             if owned && owner_of(x.name) != owner {
                 owner = owner_of(x.name)
-                md.push_str("<p class=\"ref-owner\" id=\"of-${anchor(owner)}\">$owner</p>\n\n")
+                md.push_str("${OWNER_MARK}of-${anchor(owner)}\">$owner</p>\n\n")
             }
             let own = members.lookup(x.name) ?? []
             if own.is_empty() {
@@ -215,10 +233,10 @@ pub fn markdown(items: [Item], file_url: str) -> str {
             let methods = own.filter { m => m.kind != "op" }
             let both = if ops.is_empty() || methods.is_empty() { "" } else { ", " }
             push_item(mut md, x, "", "${how_many(ops.len(), "operation")}$both${how_many(methods.len(), "method")}")
-            md.push_str("<div class=\"ref-members\" id=\"of-${anchor(x.name)}\">\n\n")
-            if !ops.is_empty() { md.push_str("<p class=\"ref-sub\">Operations</p>\n\n") }
+            md.push_str("$MEMBERS_MARK id=\"of-${anchor(x.name)}\">\n\n")
+            if !ops.is_empty() { md.push_str("${SUB_MARK}Operations</p>\n\n") }
             for m in ops { push_item(mut md, m, x.name, "") }
-            if !methods.is_empty() { md.push_str("<p class=\"ref-sub\">Methods</p>\n\n") }
+            if !methods.is_empty() { md.push_str("${SUB_MARK}Methods</p>\n\n") }
             for m in methods { push_item(mut md, m, x.name, "") }
             md.push_str("</div>\n\n")
         }
