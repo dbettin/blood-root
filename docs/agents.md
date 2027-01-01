@@ -2,7 +2,7 @@
 
 Every set of pages `vials-docs` writes comes with an MCP server. An agent connected to it can search the docs, look up an item with its exact signature, doc comment and example, and read a whole page. The server runs on your web server next to the pages, on the reader's own machine, or both.
 
-Every site also gets an MCP page, linked from each page's footer. It tells readers how to add the server to OpenCode, Amp, Claude Code, Grok Build, VS Code, Codex and other clients. [This site's MCP page](https://vials-docs.blooddocs.dev/mcp.html) is one.
+Every site also gets an MCP page, linked from each page's footer. It tells readers how to add the server to OpenCode, Amp, Claude Code, Grok Build, VS Code, Codex and other clients. [This site's MCP page](https://vials.blooddocs.dev/docs/mcp.html) is one.
 
 | Tool | What it returns |
 |---|---|

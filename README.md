@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://vials-docs.blooddocs.dev"><b>Guide</b></a> ·
+  <a href="https://vials.blooddocs.dev/docs/"><b>Guide</b></a> ·
   <a href="https://mcp.blooddocs.dev"><b>Example site</b></a> ·
   <a href="#install"><b>Install</b></a>
 </p>
@@ -46,18 +46,18 @@ Open `docs/api/index.html`. To make a whole docs site, add your guides and your 
 vials-docs . site --guide docs/start.md --guide docs/errors.md --style site-style
 ```
 
-The [guide](https://vials-docs.blooddocs.dev) covers every flag, and `vials-docs --help` lists them.
+The [guide](https://vials.blooddocs.dev/docs/) covers every flag, and `vials-docs --help` lists them.
 
 ## Badge
 
 Every page ends with a small badge that links back here. `--no-badge` leaves it out.
 
-<a href="https://vials-docs.blooddocs.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/made-with-vials-docs-dark.svg"><img src="docs/assets/made-with-vials-docs.svg" height="32" alt="Made with Vials Docs"></picture></a>
+<a href="https://vials.blooddocs.dev/docs/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/made-with-vials-docs-dark.svg"><img src="docs/assets/made-with-vials-docs.svg" height="32" alt="Made with Vials Docs"></picture></a>
 
 To show it in a README, paste this. Its words are white on GitHub's dark theme and black on the light one:
 
 ```html
-<a href="https://vials-docs.blooddocs.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/dbettin/blood-root/main/docs/assets/made-with-vials-docs-dark.svg"><img src="https://raw.githubusercontent.com/dbettin/blood-root/main/docs/assets/made-with-vials-docs.svg" height="32" alt="Made with Vials Docs"></picture></a>
+<a href="https://vials.blooddocs.dev/docs/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/dbettin/blood-root/main/docs/assets/made-with-vials-docs-dark.svg"><img src="https://raw.githubusercontent.com/dbettin/blood-root/main/docs/assets/made-with-vials-docs.svg" height="32" alt="Made with Vials Docs"></picture></a>
 ```
 
 ## Serve the docs to an agent
