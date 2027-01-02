@@ -150,3 +150,12 @@ test "in a workspace's member, items name their folder and file from the member"
     assert from_base(Item { module: "pkg/httpx", ..x.clone() }, "pkg/http").module == "pkg/httpx"
     assert from_base(x, "") == x
 }
+
+test "View source names a file from the command line by its path in the project" {
+    assert in_project(".", "./docs/build.sh") == "docs/build.sh"
+    assert in_project(".", "site/style/style.css") == "site/style/style.css"
+    assert in_project("proj", "proj/site/style.css") == "site/style.css"
+    // A file outside the project has no copy and no GitHub page.
+    assert in_project(".", "../other/style.css") == ""
+    assert in_project("proj", "projx/style.css") == ""
+}

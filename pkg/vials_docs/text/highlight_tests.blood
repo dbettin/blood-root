@@ -30,3 +30,28 @@ test "lines_into wraps each line, carries a span across a line feed and keeps th
     let html = std.text.from_utf8_lossy(out.view_of())
     assert html == "<span class=\"ln\" style=\"--i:0\">fn f() {\n</span><span class=\"ln\" style=\"--i:4\"><span class=\"in\">    </span><span class=\"t-str\">\"a</span>\n</span><span class=\"ln\" style=\"--i:4\"><span class=\"t-str\"><span class=\"in\">\t</span>b\"</span> x.<wbr>y(<wbr>z, \"..\")\n</span><span class=\"ln\" style=\"--i:0\">}</span>"
 }
+
+test "HTML highlights tags, attributes, values, entities and comments" {
+    assert highlight("<a href=\"x\" hidden>&amp; b</a><!-- c -->", "html") == "<span class=\"t-op\">&lt;</span><span class=\"t-kw\">a</span> <span class=\"t-attr\">href</span><span class=\"t-op\">=</span><span class=\"t-str\">&quot;x&quot;</span> <span class=\"t-attr\">hidden</span><span class=\"t-op\">&gt;</span><span class=\"t-num\">&amp;amp;</span> b<span class=\"t-op\">&lt;/</span><span class=\"t-kw\">a</span><span class=\"t-op\">&gt;</span><span class=\"t-com\">&lt;!-- c --&gt;</span>"
+    // A `<` that starts no tag, and a lone `&`, are text.
+    assert highlight("a < b && c", "html") == "a &lt; b &amp;&amp; c"
+}
+
+test "HTML highlights a script as JavaScript or JSON, and a style as CSS" {
+    let js = highlight("<script>if (a < b) f()</script><p>", "html")
+    assert js.contains("<span class=\"t-kw\">if</span> (a &lt; b) <span class=\"t-fn\">f</span>()<span class=\"t-op\">&lt;/</span><span class=\"t-kw\">script</span>")
+    assert js.ends_with("<span class=\"t-kw\">p</span><span class=\"t-op\">&gt;</span>")
+    assert highlight("<SCRIPT type=\"application/json\">{\"k\": 1}</SCRIPT>", "html").contains("{<span class=\"t-attr\">&quot;k&quot;</span>: <span class=\"t-num\">1</span>}")
+    assert highlight("<style>p { color: red }</style>", "html").contains("<span class=\"t-fn\">p</span> { <span class=\"t-attr\">color</span>: red }")
+}
+
+test "CSS tells selectors from declarations" {
+    assert highlight(".a:hover > b { color: #fff; margin: -2px 1.5em !important }", "css") == "<span class=\"t-fn\">.a</span><span class=\"t-attr\">:hover</span> <span class=\"t-op\">&gt;</span> <span class=\"t-fn\">b</span> { <span class=\"t-attr\">color</span>: <span class=\"t-num\">#fff</span>; <span class=\"t-attr\">margin</span>: <span class=\"t-num\">-2px</span> <span class=\"t-num\">1.5em</span> <span class=\"t-kw\">!important</span> }"
+    assert highlight("@media (max-width: 760px) { a { --w: var(--x) } } /* c */", "css") == "<span class=\"t-kw\">@media</span> (<span class=\"t-attr\">max-width</span>: <span class=\"t-num\">760px</span>) { <span class=\"t-fn\">a</span> { <span class=\"t-attr\">--w</span>: <span class=\"t-fn\">var</span>(<span class=\"t-attr\">--x</span>) } } <span class=\"t-com\">/* c */</span>"
+}
+
+test "JSON, TOML and YAML go to Blood's syntax lexer" {
+    assert highlight("{\"a\": [1, true]}", "json") == "{<span class=\"t-attr\">&quot;a&quot;</span>: [<span class=\"t-num\">1</span>, <span class=\"t-kw\">true</span>]}"
+    assert highlight("# c\nport = 80 # x\nname = 'b'", "toml") == "<span class=\"t-com\"># c</span>\n<span class=\"t-attr\">port</span> <span class=\"t-op\">=</span> <span class=\"t-num\">80</span> <span class=\"t-com\"># x</span>\n<span class=\"t-attr\">name</span> <span class=\"t-op\">=</span> <span class=\"t-str\">&#39;b&#39;</span>"
+    assert highlight("on: true", "yaml") == "<span class=\"t-attr\">on</span>: <span class=\"t-kw\">true</span>"
+}

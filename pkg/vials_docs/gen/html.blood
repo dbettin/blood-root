@@ -92,10 +92,16 @@ h3 .anchor { position: static; margin: 0 .35em 0 -1.05em; }
 .t-com { color: var(--c-com); font-style: italic; } .t-attr { color: var(--c-attr); } .t-fn { color: var(--c-fn); } .t-op { color: var(--c-op); } .t-interp { color: var(--c-kw); }
 .menu { display: none; font: 13px var(--mono); color: var(--ink); background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
 .code-link { display: flex; padding: 4px; color: var(--ink-2); }
+.suite-top { min-height: 58px; padding-top: 0; padding-bottom: 0; }
+.suite-top .suite { margin-left: -6px; }
+.suite-top .search-btn { margin-left: 18px; }
+.suite-top .code-link { margin-left: auto; }
 .code-link:hover { color: var(--ink); }
 .code-link svg { display: block; }
-.theme-btn { display: grid; place-items: center; padding: 6px; background: none; border: 0; color: var(--ink-2); cursor: pointer; }
-.theme-btn:hover { color: var(--ink); }
+.theme-btn, .src-btn { display: grid; place-items: center; padding: 6px; background: none; border: 0; color: var(--ink-2); cursor: pointer; }
+.theme-btn:hover, .src-btn:hover { color: var(--ink); }
+.src-view { color: var(--ink); }
+.src-view .ln { color: var(--ink-3); border-right: 1px solid var(--line); }
 .side ul + h2 { margin-top: 24px; }
 .toc { display: none; }
 .callout { margin: 18px 0; padding: 12px 16px; background: var(--panel); border-left: 3px solid var(--red); border-radius: 0 8px 8px 0; }
@@ -133,6 +139,11 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
   .has-menu .side ul { display: block; }
   main { padding: 20px 14px 48px; }
   .brand span { display: none; }
+  .suite-top { flex-wrap: nowrap; gap: 8px; }
+  .suite-top .brand { font-size: 20px; }
+  .suite-top .brand-logo { height: 20px; margin-right: 6px; }
+  .suite-top .search-btn { flex: none; margin-left: auto; }
+  .suite-top .code-link { display: none; }
   main h1 { font-size: 30px; }
   footer { padding: 20px 14px; }
 }
@@ -276,6 +287,8 @@ pub struct Brand {
     pub badge: bool = true
     /// A Report an issue link in the footer that opens an issue on the project's GitHub repository.
     pub issues: bool = true
+    /// The site's key in the Blood Docs suite, such as "mcp", for the suite's header and switcher, or "".
+    pub suite: str = ""
 }
 
 /// A Markdown page's title and its body without the front matter.
@@ -290,7 +303,8 @@ pub fn split_front(md: str) -> (str, str) {
 
 /// One page of the set, around `article`, its rendered body. `toc` is a guide's headings, and
 /// `styled` says whether the project has a stylesheet of its own, and `brand` what else the site shows.
-priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [vials_docs.text.TocEntry], styled: bool, brand: Brand = Brand {}) -> str {
+/// `sources` is the page's View source script, or "" for none.
+priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [vials_docs.text.TocEntry], styled: bool, brand: Brand = Brand {}, sources: str = "") -> str {
     let logo = brand.logo != ""
     let out = std.bytes.Bytes.with_capacity(article.len() + 4096)
     // With guides the set is the project's whole site, not only its API.
@@ -311,15 +325,24 @@ priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [vials_doc
     // The theme the reader picked with the theme button, else their system's.
     out.push_str("<script>let t; try { t = localStorage.getItem('theme') } catch (e) {} document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')</script>")
     out.push_str("<link rel=\"stylesheet\" href=\"assets/fonts.css\"><link rel=\"stylesheet\" href=\"assets/shell.css\"><script src=\"assets/search.js\" defer></script><script src=\"assets/shell.js\" defer></script>")
+    if sources != "" { out.push_str("<script src=\"assets/source.js\" defer></script>") }
     if logo { out.push_str("<link rel=\"icon\" href=\"assets/logo.svg\" type=\"image/svg+xml\">") }
     if styled { out.push_str("<link rel=\"stylesheet\" href=\"assets/style/style.css\">") }
     if whole { out.push_str("<script>document.documentElement.classList.add('js')</script>") }
     let guide = slug == OVERVIEW || slug == g.mcp || g.guides.any({ x => x.slug == slug })
     out.push_str("</head>\n<body${if !whole { "" } else if guide { " class=\"has-menu guide\"" } else { " class=\"has-menu\"" }}>")
     out.push_str("<a class=\"skip\" href=\"#main\">Skip to content</a>")
-    out.push_str("<header class=\"top\"><a class=\"brand\" href=\"$OVERVIEW.html\">${if logo { "<img class=\"brand-logo\" src=\"assets/logo.svg\" alt=\"\">" } else { "" }}${html.escape_attr(g.title)} <span>$what</span></a>")
+    let mark = if logo { "<img class=\"brand-logo\" src=\"assets/logo.svg\" alt=\"\">" } else { "" }
+    // A suite site's header is laid out like the rest of the suite's: the logo, the switcher
+    // where the other sites show their name, then search.
+    if brand.suite != "" {
+        out.push_str("<header class=\"top suite-top\"><a class=\"brand\" href=\"$OVERVIEW.html\">$mark${html.escape_attr(g.title)}</a>${vials_docs.suite_switch(brand.suite, what)}")
+    } else {
+        out.push_str("<header class=\"top\"><a class=\"brand\" href=\"$OVERVIEW.html\">$mark${html.escape_attr(g.title)} <span>$what</span></a>")
+    }
     out.push_str(SEARCH_BUTTON)
     if g.repo != "" { out.push_str("<a class=\"code-link\" href=\"${html.escape_attr(g.repo)}\" aria-label=\"${html.escape_attr(g.title)} on GitHub\" title=\"${html.escape_attr(g.title)} on GitHub\">$GITHUB_ICON</a>") }
+    if sources != "" { out.push_str(vials_docs.SOURCE_BUTTON) }
     out.push_str("<button class=\"theme-btn\" type=\"button\" aria-label=\"Switch to light theme\">$SUN_ICON</button>")
     if whole {
         out.push_str("<button class=\"menu\" type=\"button\" aria-expanded=\"false\" aria-controls=\"side\">Menu</button>")
@@ -358,7 +381,7 @@ priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [vials_doc
     if !foot.is_empty() { out.push_str("<nav class=\"foot-links\" aria-label=\"More\">${std.text.join(foot, "")}</nav>") }
     if brand.badge { out.push_str("<a class=\"badge\" href=\"https://vials.blooddocs.dev/docs/\">${vials_docs.BADGE}</a>") }
     if brand.notice != "" { out.push_str("<p class=\"notice\">${html.escape_attr(brand.notice)}</p>") }
-    out.push_str("</footer>$SEARCH_DIALOG</body></html>\n")
+    out.push_str("</footer>$SEARCH_DIALOG$sources</body></html>\n")
     std.text.from_utf8_lossy(out.view_of())
 }
 
@@ -388,7 +411,9 @@ priv fn site_names(g: Generated, items: str) -> vials_docs.text.Names fails { st
 /// - `style` is a folder with a `style.css` that comes after the page's own, and the files it uses,
 ///   or "".
 /// - `brand` holds the site's logo, footer notice, badge, issue link and social card.
-pub fn write_html(out: str, g: Generated, build: str, style: str = "", brand: Brand = Brand {}) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, Error } {
+/// - `sources` are files of the project, such as its build script, that every page's View source
+///   lists after the page's own.
+pub fn write_html(out: str, g: Generated, build: str, style: str = "", brand: Brand = Brand {}, sources: [str] = []) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, Error } {
     if style != "" && !std.sys.Fs.exists(std.path.join(style, "style.css"))? { fail Error { message: "no style.css in $style" } }
     if brand.logo != "" && !brand.logo.ends_with(".svg") { fail Error { message: "--logo must be an SVG file: ${brand.logo}" } }
     if brand.card != "" && !brand.card.ends_with(".png") { fail Error { message: "--card must be a PNG file: ${brand.card}" } }
@@ -415,6 +440,7 @@ pub fn write_html(out: str, g: Generated, build: str, style: str = "", brand: Br
     write(std.path.join(assets, "fonts.css"), FONTS_CSS)?
     write(std.path.join(assets, "shell.css"), SHELL_CSS)?
     write(std.path.join(assets, "shell.js"), SHELL_JS)?
+    write(std.path.join(assets, "source.js"), vials_docs.SOURCE_JS)?
     write(std.path.join(assets, "search.js"), "window.vialsDocsIndex = $items;\n")?
     if style != "" { copy_tree(style, std.path.join(assets, "style"))? }
     if brand.logo != "" { write(std.path.join(assets, "logo.svg"), std.sys.Fs.read_text(brand.logo)?)? }
@@ -423,12 +449,16 @@ pub fn write_html(out: str, g: Generated, build: str, style: str = "", brand: Br
     for x in g.guides { all.push(x.slug.clone()) }
     for s in g.slugs { all.push(s.clone()) }
     all.push(g.mcp.clone())
+    let listed: Vec<Vec<vials_docs.SourceFile>> = []
     for slug in all {
         let (title, body) = split_front(std.sys.Fs.read_text(std.path.join(out, "$slug.md"))?)
         // Without guides the overview holds the README, whose HTML and images point at files that aren't here.
         let package = if g.slugs.contains(slug) { title.clone() } else { "" }
         let r = vials_docs.text.render(site, vials_docs.text.Doc { slug: slug.clone(), trusted: whole || slug != OVERVIEW, package }, body)
         let article = if r.html.contains(vials_docs.START) { vials_docs.page(r.html, vials_docs.Options { prefixes: ["$title."], build: build.clone(), assets: "assets/" }) } else { r.html.clone() }
-        write(std.path.join(out, "$slug.html"), shell(g, slug, title, article, r.toc, style != "", brand))?
+        let files = page_sources(g, slug, style, sources)?
+        write(std.path.join(out, "$slug.html"), shell(g, slug, title, article, r.toc, style != "", brand, vials_docs.source_script(SOURCES, files)))?
+        listed.push(files)
     }
+    write_sources(out, g, listed)?
 }

@@ -19,12 +19,16 @@ pub struct Args {
     pub guides: Vec<str>
     @cli.Command(value_name: "FILE", help: "A page like --guide's, linked from every page's footer instead of the menu, such as docs/about.md; repeat it for more")
     pub foot: Vec<str>
+    @cli.Command(long: "source", value_name: "FILE", help: "A file under PROJECT that every page's View source lists, such as the script that builds the site; repeat it for more")
+    pub sources: Vec<str>
     @cli.Command(value_name: "DIR", help: "A folder with a style.css for the pages, and the fonts and images it uses")
     pub style: Option<str>
     @cli.Command(value_name: "FILE", help: "An SVG shown before the project's name in the header and as the pages' icon")
     pub logo: Option<str>
     @cli.Command(value_name: "TEXT", help: "A line at the bottom of every page's footer, such as a trademark notice")
     pub notice: Option<str>
+    @cli.Command(value_name: "SITE", help: "Which Blood Docs suite site this is, such as mcp: the header then has the suite's switcher and layout. For the sites under blooddocs.dev")
+    pub suite: Option<str>
     @cli.Command(value_name: "PNG", help: "A 1200x630 image that link previews show; needs --url")
     pub card: Option<str>
     @cli.Command(value_name: "URL", help: "The site's https:// address, for the card's links")
@@ -60,12 +64,12 @@ priv fn repo_url(repo: Option<str>, dir: str) -> str needs { std.sys.Process, st
 /// Runs the command with its settings. Returns the exit status.
 pub fn run(a: Args) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process } {
     let out = a.out.clone() ?? std.path.join(a.project, "docs/api")
-    let brand = Brand { logo: a.logo.clone() ?? "", notice: a.notice.clone() ?? "", card: a.card.clone() ?? "", url: a.url.clone() ?? "", badge: !a.no_badge, issues: !a.no_issues }
+    let brand = Brand { logo: a.logo.clone() ?? "", notice: a.notice.clone() ?? "", card: a.card.clone() ?? "", url: a.url.clone() ?? "", badge: !a.no_badge, issues: !a.no_issues, suite: a.suite.clone() ?? "" }
     try {
         let repo = repo_url(a.repo, a.project)
         let rev = a.rev.clone() ?? (if repo == "" { "" } else { git(["rev-parse", "HEAD"], a.project) })
         let g = generate(a.project, out, Options { repo, rev, examples: a.examples.clone(), known: Map.new(), guides: a.guides.clone(), foot: a.foot.clone(), mcp_url: a.mcp_url.clone() ?? "", title: a.title.clone() ?? "" })?
-        if !a.markdown { write_html(out, g, a.build.clone() ?? "", a.style.clone() ?? "", brand)? }
+        if !a.markdown { write_html(out, g, a.build.clone() ?? "", a.style.clone() ?? "", brand, a.sources)? }
         let total: u64 = 0
         for n in g.counts { total += n }
         let open = if a.markdown { "$OVERVIEW.md" } else { "$OVERVIEW.html" }

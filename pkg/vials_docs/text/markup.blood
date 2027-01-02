@@ -1,0 +1,340 @@
+namespace vials_docs.text
+
+// Highlighting for the web's own languages, HTML and CSS, which Blood's `syntax` package doesn't
+// lex, and the bridge to `syntax` for the languages it does, such as JSON, TOML and YAML. They
+// use the same classes as highlight.blood: t-kw, t-attr, t-str, t-num, t-com, t-fn and t-op.
+
+priv fn lower(b: u8) -> u8 { if b >= 'A' && b <= 'Z' { b + 32 } else { b } }
+
+/// Whether `s[at..]` starts with `pre`, ignoring ASCII case. `pre` is lowercase.
+priv fn starts_ci(s: [u8], at: u64, pre: [u8]) -> bool {
+    if at + pre.len() > s.len() { return false }
+    for k in 0..pre.len() { if lower(s[at + k]) != pre[k] { return false } }
+    true
+}
+
+/// The first offset at or after `from` where `pat`, lowercase, starts in any case, or `s.len()`.
+priv fn find_ci(s: [u8], from: u64, pat: [u8]) -> u64 {
+    let i = from
+    while i < s.len() {
+        if starts_ci(s, i, pat) { return i }
+        i += 1
+    }
+    s.len()
+}
+
+priv fn is_name_byte(b: u8) -> bool { is_word(b) || b == '-' || b == ':' || b == '.' || b >= 0x80 }
+
+/// Where the quote that opens at `at` closes, past it, or the end of `s`.
+priv fn quote_end(s: [u8], at: u64) -> u64 {
+    let q = s[at]
+    let i = at + 1
+    while i < s.len() && s[i] != q {
+        if s[i] == '\\' && q != '`' { i += 1 }
+        i += 1
+    }
+    std.num.min(i + 1, s.len())
+}
+
+/// `&name;`, `&#123;` or `&#x1F;`: where the entity at `at` ends, or 0.
+priv fn entity_end(s: [u8], at: u64) -> u64 {
+    let i = at + 1
+    while i < s.len() && i - at < 32 && (is_word(s[i]) || s[i] == '#') { i += 1 }
+    if i > at + 1 && i < s.len() && s[i] == ';' { i + 1 } else { 0 }
+}
+
+/// Highlights HTML, SVG or XML into `out`: tags, attributes, their values, comments and entities.
+/// What a `<script>` holds is highlighted as JavaScript, or JSON for a data block, and what a
+/// `<style>` holds as CSS.
+pub fn html_into(mut out: std.bytes.Bytes, s: [u8]) {
+    let i: u64 = 0
+    let text: u64 = 0
+    while i < s.len() {
+        let c = s[i]
+        let is_tag = c == '<' && i + 1 < s.len() && (is_alpha(s[i + 1]) || s[i + 1] == '/' || s[i + 1] == '!' || s[i + 1] == '?')
+        if !(is_tag || c == '&') {
+            i += 1
+            continue
+        }
+        if c == '&' {
+            let e = entity_end(s, i)
+            if e == 0 { i += 1; continue }
+            html.escape_text_into(std.text.from_utf8_lossy(s[text..i]), mut out)
+            span(mut out, "num", s[i..e])
+            i = e
+            text = e
+            continue
+        }
+        html.escape_text_into(std.text.from_utf8_lossy(s[text..i]), mut out)
+        // `<!-- comment -->`, `<!doctype ...>` and `<?xml ...?>`.
+        if starts_at(s, i, b"<!--") {
+            let close = find_from(s, i + 4, b"-->")
+            let e = std.num.min(close + 3, s.len())
+            span(mut out, "com", s[i..e])
+            i = e
+            text = e
+            continue
+        }
+        if s[i + 1] == '!' || s[i + 1] == '?' {
+            let e = std.num.min(std.bytes.find_byte(s, i, s.len(), '>') + 1, s.len())
+            span(mut out, "com", s[i..e])
+            i = e
+            text = e
+            continue
+        }
+        let (e, raw) = tag_into(mut out, s, i)
+        i = e
+        text = e
+        // A script's or style's text runs to its closing tag, in its own language.
+        if raw != "" {
+            let end: [u8] = if raw == "css" { "</style" } else { "</script" }
+            let close = find_ci(s, i, end)
+            highlight_into(mut out, s[i..close], raw)
+            i = close
+            text = close
+        }
+    }
+    html.escape_text_into(std.text.from_utf8_lossy(s[text..]), mut out)
+}
+
+/// One tag that starts at `at` with `<`, as its name, attributes and values. Returns where it
+/// ends and the language of the text it opens: "ts" for a script, "json" for a JSON script,
+/// "css" for a style, or "".
+priv fn tag_into(mut out: std.bytes.Bytes, s: [u8], at: u64) -> (u64, str) {
+    let i = at + 1
+    if i < s.len() && s[i] == '/' { i += 1 }
+    span(mut out, "op", s[at..i])
+    let name_at = i
+    while i < s.len() && is_name_byte(s[i]) { i += 1 }
+    span(mut out, "kw", s[name_at..i])
+    let closing = s[at + 1] == '/'
+    let lang = ""
+    if !closing && i - name_at == 6 && starts_ci(s, name_at, b"script") { lang = "ts" }
+    if !closing && i - name_at == 5 && starts_ci(s, name_at, b"style") { lang = "css" }
+    while i < s.len() {
+        let c = s[i]
+        if c == '>' || (c == '/' && i + 1 < s.len() && s[i + 1] == '>') {
+            let e = if c == '>' { i + 1 } else { i + 2 }
+            span(mut out, "op", s[i..e])
+            // `<script type="application/json">`, `importmap` and `ld+json` hold JSON.
+            let tag = s[at..i]
+            if lang == "ts" && (find_ci(tag, 0, b"json") < tag.len() || find_ci(tag, 0, b"importmap") < tag.len()) { lang = "json" }
+            return (e, if c == '/' { "" } else { lang })
+        }
+        if c == '"' || c == '\'' {
+            let e = quote_end(s, i)
+            span(mut out, "str", s[i..e])
+            i = e
+        } else if c == '=' {
+            span(mut out, "op", s[i..i + 1])
+            i += 1
+            // An unquoted value.
+            let e = i
+            while e < s.len() && space_len(s, e) == 0 && s[e] != '>' && s[e] != '"' && s[e] != '\'' { e += 1 }
+            if e > i { span(mut out, "str", s[i..e]) }
+            i = e
+        } else if is_name_byte(c) || c == '@' {
+            let e = i + 1
+            while e < s.len() && (is_name_byte(s[e]) || s[e] == '@') { e += 1 }
+            span(mut out, "attr", s[i..e])
+            i = e
+        } else {
+            let n = std.num.max(space_len(s, i), char_at(s, i).1)
+            html.escape_text_into(std.text.from_utf8_lossy(s[i..i + n]), mut out)
+            i += n
+        }
+    }
+    (i, "")
+}
+
+/// Whether the text from `at` to the next `{`, `;` or `}` is a selector or an at-rule's prelude,
+/// which a `{` ends, rather than a declaration.
+priv fn opens_block(s: [u8], at: u64) -> bool {
+    let i = at
+    while i < s.len() {
+        let c = s[i]
+        if c == '{' { return true }
+        if c == ';' || c == '}' { return false }
+        if c == '"' || c == '\'' { i = quote_end(s, i) } else if starts_at(s, i, b"/*") { i = std.num.min(find_from(s, i + 2, b"*/") + 2, s.len()) } else { i += 1 }
+    }
+    false
+}
+
+priv fn css_ident_end(s: [u8], at: u64) -> u64 {
+    let e = at
+    while e < s.len() && (is_word(s[e]) || s[e] == '-' || s[e] >= 0x80 || (s[e] == '\\' && e + 1 < s.len())) { e += if s[e] == '\\' { 2 } else { 1 } }
+    e
+}
+
+/// Highlights CSS into `out`: at-rules, selectors, properties, numbers with their units, colors,
+/// strings, functions and comments. Custom properties count as properties.
+pub fn css_into(mut out: std.bytes.Bytes, s: [u8]) {
+    let i: u64 = 0
+    // Whether the text at `i` starts a rule, where a selector or a declaration can begin, and
+    // whether it's a selector.
+    let start = true
+    let selector = false
+    // In an at-rule's prelude, such as `@media (max-width: 760px)`.
+    let at_rule = false
+    // Inside a declaration, after its `:`.
+    let value = false
+    while i < s.len() {
+        let c = s[i]
+        if starts_at(s, i, b"/*") {
+            let e = std.num.min(find_from(s, i + 2, b"*/") + 2, s.len())
+            span(mut out, "com", s[i..e])
+            i = e
+            continue
+        }
+        let w = space_len(s, i)
+        if w > 0 {
+            out.push_bytes(s[i..i + w])
+            i += w
+            continue
+        }
+        if start {
+            start = false
+            at_rule = c == '@'
+            selector = !at_rule && opens_block(s, i)
+            value = false
+        }
+        if c == '{' || c == ';' || c == '}' {
+            out.push_byte(c)
+            i += 1
+            start = true
+            selector = false
+            at_rule = false
+            value = false
+            continue
+        }
+        if c == '"' || c == '\'' {
+            let e = quote_end(s, i)
+            span(mut out, "str", s[i..e])
+            i = e
+            continue
+        }
+        if c == '@' {
+            let e = css_ident_end(s, i + 1)
+            span(mut out, "kw", s[i..e])
+            i = e
+            continue
+        }
+        if selector {
+            // `.name`, `#id` and tag names are the selector's parts; `:hover` and `::before` are
+            // pseudo-classes and elements.
+            if c == ':' {
+                let e = i + 1
+                if e < s.len() && s[e] == ':' { e += 1 }
+                e = css_ident_end(s, e)
+                span(mut out, "attr", s[i..e])
+                i = e
+            } else if c == '.' || c == '#' || is_alpha(c) || c == '-' || c == '*' {
+                let e = if c == '*' { i + 1 } else { css_ident_end(s, i + 1) }
+                span(mut out, "fn", s[i..e])
+                i = e
+            } else if c == '>' || c == '+' || c == '~' || c == ',' {
+                span(mut out, "op", s[i..i + 1])
+                i += 1
+            } else {
+                let n = char_at(s, i).1
+                html.escape_text_into(std.text.from_utf8_lossy(s[i..i + n]), mut out)
+                i += n
+            }
+            continue
+        }
+        if !value && (is_alpha(c) || c == '-') {
+            let e = css_ident_end(s, i + 1)
+            // In an at-rule only a name before `:` is a property, such as `max-width`.
+            let k = e
+            while space_len(s, k) > 0 { k += space_len(s, k) }
+            if at_rule && !(k < s.len() && s[k] == ':') { out.push_bytes(s[i..e]) } else { span(mut out, "attr", s[i..e]) }
+            i = e
+            continue
+        }
+        if c == ':' && !value && !at_rule {
+            out.push_byte(c)
+            value = true
+            i += 1
+            continue
+        }
+        // Values: numbers and their units, `#rgb` colors, `!important`, `var(--x)` and functions.
+        let number = is_digit(c) || ((c == '.' || c == '-' || c == '+') && i + 1 < s.len() && is_digit(s[i + 1]))
+        if number {
+            let e = i + 1
+            while e < s.len() && (is_digit(s[e]) || s[e] == '.') { e += 1 }
+            if e < s.len() && s[e] == '%' { e += 1 } else { while e < s.len() && is_alpha(s[e]) { e += 1 } }
+            span(mut out, "num", s[i..e])
+            i = e
+            continue
+        }
+        if c == '#' && i + 1 < s.len() && is_hex(s[i + 1]) {
+            let e = i + 1
+            while e < s.len() && is_hex(s[e]) && s[e] != '_' { e += 1 }
+            span(mut out, "num", s[i..e])
+            i = e
+            continue
+        }
+        if c == '!' && i + 1 < s.len() && is_alpha(s[i + 1]) {
+            let e = css_ident_end(s, i + 1)
+            span(mut out, "kw", s[i..e])
+            i = e
+            continue
+        }
+        if is_alpha(c) || c == '-' {
+            let e = css_ident_end(s, i + 1)
+            let cls = if c == '-' && i + 1 < s.len() && s[i + 1] == '-' { "attr" } else if e < s.len() && s[e] == '(' { "fn" } else { "" }
+            if cls == "" { out.push_bytes(s[i..e]) } else { span(mut out, cls, s[i..e]) }
+            i = e
+            continue
+        }
+        let n = char_at(s, i).1
+        html.escape_text_into(std.text.from_utf8_lossy(s[i..i + n]), mut out)
+        i += n
+    }
+}
+
+/// The class `syntax` gives a tone, or "" for plain text.
+priv fn tone_class(t: syntax.Tone) -> str {
+    match t {
+        .Keyword | .Constant | .Deletion => "kw",
+        .StringLit | .Addition => "str",
+        .Comment | .Info => "com",
+        .Number => "num",
+        .Type => "ty",
+        .Function => "fn",
+        .Property => "attr",
+        .Operator => "op",
+        _ => "",
+    }
+}
+
+/// Highlights `s` with Blood's `syntax` lexer for `lang`, such as "json", "toml", "yaml",
+/// "python", "sql" or "diff", a line at a time.
+pub fn lexed_into(mut out: std.bytes.Bytes, s: [u8], lang: str) {
+    let lexer = syntax.start(lang)
+    let text = std.text.from_utf8_lossy(s)
+    let at: u64 = 0
+    let spans: Vec<syntax.Span> = []
+    while at <= s.len() {
+        let nl = std.bytes.find_byte(s, at, s.len(), '\n')
+        let line = text[at..nl].clone()
+        spans.clear()
+        syntax.lex_line(mut lexer, line, mut spans)
+        let b: [u8] = line
+        let done: u64 = 0
+        for x in spans {
+            if x.start < done || x.end > b.len() { continue }
+            html.escape_text_into(std.text.from_utf8_lossy(b[done..x.start]), mut out)
+            let cls = tone_class(x.tone)
+            if cls == "" { html.escape_text_into(std.text.from_utf8_lossy(b[x.start..x.end]), mut out) } else { span(mut out, cls, b[x.start..x.end]) }
+            done = x.end
+        }
+        html.escape_text_into(std.text.from_utf8_lossy(b[done..]), mut out)
+        if nl >= s.len() { break }
+        out.push_byte('\n')
+        at = nl + 1
+    }
+}
+
+/// Whether `syntax` has a lexer for `lang`.
+pub fn lexes(lang: str) -> bool { !(syntax.lang_from_name(lang) is .Plain) }

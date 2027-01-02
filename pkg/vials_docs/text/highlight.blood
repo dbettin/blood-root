@@ -1,7 +1,8 @@
 namespace vials_docs.text
 
 // Small tokenizers for the languages the docs show: Blood, shell, Rust, Zig, Go, TypeScript,
-// Markdown (source.blood) and plain text.
+// Markdown (source.blood), HTML and CSS (markup.blood) and plain text. JSON, TOML, YAML and the
+// other languages Blood's `syntax` package knows go to its lexer.
 // Each step names the regex it replaces.
 
 priv fn span(mut out: std.bytes.Bytes, cls: str, text: [u8]) {
@@ -481,12 +482,15 @@ pub fn other_into(mut out: std.bytes.Bytes, s: [u8], lang: str) {
     }
 }
 
-/// Highlights `code` in `lang` into `out`; languages it doesn't know are only escaped.
+/// Highlights `code` in `lang` into `out`; languages neither it nor `syntax` knows are only escaped.
 pub fn highlight_into(mut out: std.bytes.Bytes, code: [u8], lang: str) {
     if lang == "blood" { blood_into(mut out, code) }
     else if lang == "sh" || lang == "shell" || lang == "console" { shell_into(mut out, code) }
     else if lang == "rust" || lang == "zig" || lang == "go" || lang == "ts" { other_into(mut out, code, lang) }
     else if lang == "md" || lang == "markdown" { md_into(mut out, code) }
+    else if lang == "html" || lang == "htm" || lang == "svg" || lang == "xml" { html_into(mut out, code) }
+    else if lang == "css" { css_into(mut out, code) }
+    else if lexes(lang) { lexed_into(mut out, code, lang) }
     else { html.escape_text_into(std.text.from_utf8_lossy(code), mut out) }
 }
 

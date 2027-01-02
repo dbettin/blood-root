@@ -11,6 +11,8 @@ test "Markdown highlights front matter, headings, inline code and link targets" 
     assert highlight("---\ntitle: A\n---\n# Hi <b>\nRun `blood test`, see [cli](cli.md).", "md") == "<span class=\"t-com\">---\ntitle: A\n---</span>\n<span class=\"t-kw\"># Hi &lt;b&gt;</span>\nRun <span class=\"t-str\">`blood test`</span>, see [cli]<span class=\"t-attr\">(cli.md)</span>."
     // A line that only looks like front matter later on is prose, and an unclosed backtick is text.
     assert highlight("a `b\n---", "md") == "a `b\n---"
+    // A line that starts with a tag is HTML; a `<` later in prose stays text.
+    assert highlight("<p align=\"center\">\nx < y", "md") == "<span class=\"t-op\">&lt;</span><span class=\"t-kw\">p</span> <span class=\"t-attr\">align</span><span class=\"t-op\">=</span><span class=\"t-str\">&quot;center&quot;</span><span class=\"t-op\">&gt;</span>\nx &lt; y"
 }
 
 test "Markdown fences are highlighted in their own language" {
@@ -29,7 +31,15 @@ test "a source view numbers every line, with or without anchors" {
     assert lang_of("apps/x/main.blood") == "blood"
     assert lang_of("assets/tour.js") == "ts"
     assert lang_of("content/mcp.md") == "md"
-    assert lang_of("pages/tour.html") == "text"
+    assert lang_of("pages/tour.html") == "html"
+    assert lang_of("assets/site.css") == "css"
+    assert lang_of("data/tour-lessons.json") == "json"
+    assert lang_of("blood-lint.json") == "json"
+    assert lang_of("Cargo.toml") == "toml"
+    assert lang_of("deploy/blood-docs.service") == "toml"
+    assert lang_of("package.lock") == "blood"
+    assert lang_of("LICENSE") == "text"
+    assert lang_of("notes.txt") == "text"
 }
 
 test "a JavaScript quote stops at the end of its line" {

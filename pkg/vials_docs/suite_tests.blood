@@ -1,0 +1,10 @@
+namespace vials_docs
+
+test "the suite switcher links every suite site and marks only the current one" {
+    let out = suite_switch("lab", "lab")
+    for s in suite_sites() { assert out.contains("href=\"${s.url}\"") }
+    assert out.contains("<a href=\"https://lab.blooddocs.dev/\" aria-current=\"page\">")
+    assert !out.contains("<a href=\"https://tour.blooddocs.dev/\" aria-current")
+    assert out.split("aria-current=\"page\"").len() == 2
+    assert out.contains("<summary title=\"Switch to another Blood Docs site\"><span class=\"suite-word\">lab</span><svg")
+}
