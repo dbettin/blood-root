@@ -89,7 +89,7 @@ These packages can be added to your own project:
 | `vials_docs` | Lays out a reference page. It needs no capabilities |
 | `vials_docs.text` | Turns Markdown into HTML and highlights Blood code. It needs no capabilities |
 | `vials_docs.gen` | Reads a project and writes its pages |
-| `vials_docs.mcp` | Tools that search and read the pages, for a [Bloody MCP](https://github.com/dbettin/bloody-mcp) server |
+| `vials_docs.mcp` | Tools that search and read the pages, for a [Bloody MCP](https://mcp.blooddocs.dev) server |
 
 ```sh
 blood pkg add github:dbettin/blood-root --branch=main --path=pkg/vials_docs --name=vials_docs
