@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="https://vials.blooddocs.dev/docs/"><b>Guide</b></a> ·
+  <a href="https://vials.blooddocs.dev"><b>Blood Vials</b></a> ·
   <a href="https://mcp.blooddocs.dev"><b>Example site</b></a> ·
   <a href="#install"><b>Install</b></a>
 </p>
@@ -15,6 +16,8 @@
 </p>
 
 Point `vials-docs` at a project and it writes a page for each package. Every public type and function gets its signature, its `///` comment, its example and a link to its source. The pages come as HTML and Markdown, with search.
+
+[Blood Vials](https://vials.blooddocs.dev), the Blood package browser, uses Vials Docs for the API reference on its package pages. Open [`bloody`](https://vials.blooddocs.dev/gh/dbettin/bloody-mcp/pkg/bloody.html) there and scroll past its README to see one.
 
 <p align="center">
   <a href="https://mcp.blooddocs.dev"><img src="docs/assets/vials-docs-site.png" width="820" alt="The Bloody MCP docs, made with Vials Docs, with guides and packages in the menu on the left"></a>
@@ -86,7 +89,7 @@ These packages can be added to your own project:
 | `vials_docs` | Lays out a reference page. It needs no capabilities |
 | `vials_docs.text` | Turns Markdown into HTML and highlights Blood code. It needs no capabilities |
 | `vials_docs.gen` | Reads a project and writes its pages |
-| `vials_docs.mcp` | Tools that search and read the pages, for a [Bloody MCP](https://github.com/dbettin/bloody-mcp) server |
+| `vials_docs.mcp` | Tools that search and read the pages, for a [Bloody MCP](https://mcp.blooddocs.dev) server |
 
 ```sh
 blood pkg add github:dbettin/blood-root --branch=main --path=pkg/vials_docs --name=vials_docs
