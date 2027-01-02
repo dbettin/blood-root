@@ -63,6 +63,13 @@ priv fn fence_at(line: [u8]) -> (u64, u8) {
     if e - i < 3 { (0, 0) } else { (e - i, c) }
 }
 
+/// Whether a Markdown line is HTML: it starts with a tag after at most three spaces.
+priv fn html_line(line: [u8]) -> bool {
+    let i: u64 = 0
+    while i < 3 && i < line.len() && line[i] == ' ' { i += 1 }
+    i + 1 < line.len() && line[i] == '<' && (is_alpha(line[i + 1]) || (line[i + 1] == '/' && i + 2 < line.len() && is_alpha(line[i + 2])))
+}
+
 /// One line of Markdown prose: inline code, link targets and HTML comments.
 priv fn md_line(mut out: std.bytes.Bytes, s: [u8]) {
     let seg: u64 = 0
@@ -101,7 +108,7 @@ priv fn md_line(mut out: std.bytes.Bytes, s: [u8]) {
 }
 
 /// Highlights Markdown into `out`: front matter and HTML comments, headings, inline code, link
-/// targets, and each fenced block in its own language.
+/// targets, lines of HTML, and each fenced block in its own language.
 pub fn md_into(mut out: std.bytes.Bytes, s: [u8]) {
     let at: u64 = 0
     if starts_at(s, 0, b"---\n") {
@@ -139,6 +146,8 @@ pub fn md_into(mut out: std.bytes.Bytes, s: [u8]) {
             code_at = std.num.min(nl + 1, s.len())
         } else if line.len() > 0 && line[0] == '#' {
             span(mut out, "kw", line)
+        } else if html_line(line) {
+            html_into(mut out, line)
         } else {
             md_line(mut out, line)
         }
