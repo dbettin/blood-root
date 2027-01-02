@@ -1,0 +1,72 @@
+namespace vials_docs
+
+// The Blood Docs suite: the sites Dave runs under blooddocs.dev. Every one of them draws the same
+// switcher after its logo, so a reader can reach the others from anywhere. The docs, the tour and
+// the Lab get it through blood-docs' frame, Vials through the same frame, and the Vials Docs sites
+// through `vials-docs --suite`.
+
+/// One site of the Blood Docs suite.
+pub struct SuiteSite {
+    /// What `suite_switch` takes to mark it as the current site, such as "lab".
+    pub key: str
+    pub name: str
+    pub url: str
+    /// What it's for, in a few words.
+    pub about: str
+}
+
+/// The sites of the suite, in the order the switcher lists them.
+pub fn suite_sites() -> Vec<SuiteSite> {
+    [
+        SuiteSite { key: "docs", name: "Blood Docs", url: "https://blooddocs.dev/", about: "Guides, reference and std" },
+        SuiteSite { key: "tour", name: "Tour", url: "https://tour.blooddocs.dev/", about: "Learn Blood in short lessons" },
+        SuiteSite { key: "lab", name: "Lab", url: "https://lab.blooddocs.dev/", about: "Write and run Blood in the browser" },
+        SuiteSite { key: "vials", name: "Vials", url: "https://vials.blooddocs.dev/", about: "Find and compare packages" },
+        SuiteSite { key: "vials-docs", name: "Vials Docs", url: "https://vials.blooddocs.dev/docs/", about: "API docs for any Blood project" },
+        SuiteSite { key: "mcp", name: "Bloody MCP", url: "https://mcp.blooddocs.dev/", about: "Build MCP servers in Blood" },
+    ]
+}
+
+// The switcher's look. It uses only the variables every suite site defines (--bg, --panel,
+// --line, --ink, --red and the rest), so it matches each site's light and dark theme.
+priv const SUITE_CSS: str = r##"<style>
+.suite { position: relative; flex: none; }
+.suite > summary { display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 10px; border-left: 1px solid var(--line-2); font: 500 13px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; list-style: none; cursor: pointer; user-select: none; }
+.suite > summary::-webkit-details-marker { display: none; }
+.suite > summary:hover, .suite[open] > summary { color: var(--ink); }
+.suite > summary svg { flex: none; color: var(--ink-3); transition: transform .15s; }
+.suite[open] > summary svg { transform: rotate(180deg); }
+.suite-menu { position: absolute; top: calc(100% + 14px); left: 0; z-index: 60; width: 340px; padding: 8px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: 0 18px 50px rgba(0, 0, 0, .35); font: 13px/1.35 var(--mono); letter-spacing: normal; text-transform: none; }
+.suite-head { margin: 4px 10px 8px; font: 500 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.suite-menu ul { margin: 0; padding: 0; list-style: none; }
+.suite-menu a { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; padding: 8px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.suite-menu a:hover, .suite-menu a:focus-visible { background: var(--panel-2); text-decoration: none; }
+.suite-menu a[aria-current] { background: var(--red-soft); box-shadow: inset 2px 0 var(--red); }
+.suite-name { font-weight: 500; }
+.suite-host { color: var(--ink-3); font-size: 11.5px; text-align: right; }
+.suite-menu a[aria-current] .suite-host { color: var(--red-ink); }
+.suite-about { grid-column: 1 / -1; color: var(--ink-2); font-size: 12px; }
+@media (max-width: 720px) {
+  .suite > summary { padding-left: 8px; letter-spacing: .1em; }
+  .suite-menu { position: fixed; top: auto; left: 8px; right: 8px; width: auto; margin-top: 14px; }
+}
+</style>"##
+
+// Closes the switcher on a click outside it or on Escape, which a bare <details> doesn't do.
+priv const SUITE_JS: str = "<script>(()=>{const o=()=>document.querySelectorAll('details.suite[open]');addEventListener('click',(e)=>{for(const d of o())if(!d.contains(e.target))d.open=false});addEventListener('keydown',(e)=>{if(e.key!=='Escape')return;for(const d of o()){d.open=false;d.querySelector('summary').focus()}})})()</script>"
+
+priv const CARET: str = r##"<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>"##
+
+/// The suite switcher that goes after a site's logo in its top bar: `word`, such as "docs", which
+/// opens a list of every suite site with `current`, a `SuiteSite.key`, marked as this one. It
+/// brings its own style and script, so it works the same on every site.
+pub fn suite_switch(current: str, word: str) -> str {
+    let items: Vec<str> = []
+    for s in suite_sites() {
+        let here = s.key == current
+        let addr = s.url.replace("https://", "")
+        let host = if here { "you're here" } else { addr[0..addr.len() - 1].clone() }
+        items.push("<li><a href=\"${s.url}\"${if here { " aria-current=\"page\"" } else { "" }}><span class=\"suite-name\">${s.name}</span><span class=\"suite-host\">$host</span><span class=\"suite-about\">${s.about}</span></a></li>")
+    }
+    "<details class=\"suite\"><summary title=\"Switch to another Blood Docs site\">${html.escape_attr(word)}$CARET</summary><div class=\"suite-menu\"><p class=\"suite-head\">Blood Docs sites</p><ul>${std.text.join(items, "")}</ul></div></details>$SUITE_CSS$SUITE_JS"
+}

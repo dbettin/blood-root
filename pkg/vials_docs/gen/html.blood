@@ -85,6 +85,10 @@ main img { max-width: 100%; }
 .t-com { color: var(--c-com); font-style: italic; } .t-attr { color: var(--c-attr); } .t-fn { color: var(--c-fn); } .t-op { color: var(--c-op); } .t-interp { color: var(--c-kw); }
 .menu { display: none; font: 13px var(--mono); color: var(--ink); background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
 .code-link { display: flex; padding: 4px; color: var(--ink-2); }
+.suite-top { min-height: 58px; padding-top: 0; padding-bottom: 0; }
+.suite-top .suite { margin-left: -6px; }
+.suite-top .search-btn { margin-left: 18px; }
+.suite-top .code-link { margin-left: auto; }
 .code-link:hover { color: var(--ink); }
 .code-link svg { display: block; }
 .theme-btn, .src-btn { display: grid; place-items: center; padding: 6px; background: none; border: 0; color: var(--ink-2); cursor: pointer; }
@@ -130,6 +134,11 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
   .has-menu .side ul { display: block; }
   main { padding: 20px 14px 48px; }
   .brand span { display: none; }
+  .suite-top { flex-wrap: nowrap; gap: 8px; }
+  .suite-top .brand { font-size: 20px; }
+  .suite-top .brand-logo { height: 20px; margin-right: 6px; }
+  .suite-top .search-btn { flex: none; margin-left: auto; }
+  .suite-top .code-link { display: none; }
   main h1 { font-size: 30px; }
   footer { padding: 20px 14px; }
 }
@@ -273,6 +282,8 @@ pub struct Brand {
     pub badge: bool = true
     /// A Report an issue link in the footer that opens an issue on the project's GitHub repository.
     pub issues: bool = true
+    /// The site's key in the Blood Docs suite, such as "mcp", for the suite's header and switcher, or "".
+    pub suite: str = ""
 }
 
 /// A Markdown page's title and its body without the front matter.
@@ -316,7 +327,14 @@ priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [vials_doc
     let guide = slug == OVERVIEW || slug == g.mcp || g.guides.any({ x => x.slug == slug })
     out.push_str("</head>\n<body${if !whole { "" } else if guide { " class=\"has-menu guide\"" } else { " class=\"has-menu\"" }}>")
     out.push_str("<a class=\"skip\" href=\"#main\">Skip to content</a>")
-    out.push_str("<header class=\"top\"><a class=\"brand\" href=\"$OVERVIEW.html\">${if logo { "<img class=\"brand-logo\" src=\"assets/logo.svg\" alt=\"\">" } else { "" }}${html.escape_attr(g.title)} <span>$what</span></a>")
+    let mark = if logo { "<img class=\"brand-logo\" src=\"assets/logo.svg\" alt=\"\">" } else { "" }
+    // A suite site's header is laid out like the rest of the suite's: the logo, the switcher
+    // where the other sites show their name, then search.
+    if brand.suite != "" {
+        out.push_str("<header class=\"top suite-top\"><a class=\"brand\" href=\"$OVERVIEW.html\">$mark${html.escape_attr(g.title)}</a>${vials_docs.suite_switch(brand.suite, what)}")
+    } else {
+        out.push_str("<header class=\"top\"><a class=\"brand\" href=\"$OVERVIEW.html\">$mark${html.escape_attr(g.title)} <span>$what</span></a>")
+    }
     out.push_str(SEARCH_BUTTON)
     if g.repo != "" { out.push_str("<a class=\"code-link\" href=\"${html.escape_attr(g.repo)}\" aria-label=\"${html.escape_attr(g.title)} on GitHub\" title=\"${html.escape_attr(g.title)} on GitHub\">$GITHUB_ICON</a>") }
     if sources != "" { out.push_str(vials_docs.SOURCE_BUTTON) }
