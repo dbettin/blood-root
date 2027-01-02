@@ -28,3 +28,7 @@ It needs your project's dependencies fetched (`blood pkg fetch` in it) and write
 Each package's page starts with what the doc comment above `Package {` in its `package.blood` says, and the command that adds it. The overview has a table of the packages and the README. Folders named `examples`, `tests` or `bench` aren't searched for packages.
 
 Every set of pages also gets an MCP page that tells readers how to connect an agent to the docs. [Serve the docs to an agent](agents.md) covers it.
+
+## On Blood Vials
+
+[Blood Vials](https://vials.blooddocs.dev), the Blood package browser, runs Vials Docs on Blood's own packages and on a list of community repositories. The reference goes under each package's README. To add your repository to the list, follow [Document your package](https://vials.blooddocs.dev/document.html) on Vials.
