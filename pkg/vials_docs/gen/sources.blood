@@ -25,12 +25,19 @@ priv fn file(g: Generated, label: str, path: str) -> vials_docs.SourceFile {
     vials_docs.SourceFile { label: label.clone(), path: path.clone(), github: if g.repo == "" { "" } else { "${g.repo}/blob/${g.rev}/$path" } }
 }
 
-/// The Blood files of the package in `dir`, without the packages in the folders below it: its
-/// code, then its manifest, then its tests.
-priv fn package_files(g: Generated, dir: str) -> Vec<vials_docs.SourceFile> needs { std.sys.Fs } fails { std.sys.IoError } {
+/// The Blood files of the package `name` in `dir`, without the packages in the folders below it:
+/// its code, the file named after it first, then its manifest, then its tests.
+priv fn package_files(g: Generated, dir: str, name: str) -> Vec<vials_docs.SourceFile> needs { std.sys.Fs } fails { std.sys.IoError } {
     let names: Vec<str> = []
     for e in std.sys.Fs.list(std.path.join(g.root, dir))? { if !(e.kind is .Dir) && e.name.ends_with(".blood") { names.push(e.name.clone()) } }
     names.sort()
+    let parts = name.split(".")
+    let main = "${parts[parts.len() - 1]}.blood"
+    if names.contains(main) {
+        let rest: Vec<str> = [main.clone()]
+        for n in names { if n != main { rest.push(n.clone()) } }
+        names = rest
+    }
     let code: Vec<vials_docs.SourceFile> = []
     let tests: Vec<vials_docs.SourceFile> = []
     for n in names {
@@ -52,7 +59,7 @@ pub fn page_sources(g: Generated, slug: str, style: str, extra: [str] = []) -> V
         if std.sys.Fs.exists(std.path.join(g.root, "workspace.blood"))? { out.push(file(g, "Workspace", "workspace.blood")) }
     }
     for x in g.guides { if x.slug == slug { out.push(file(g, "Page text", x.path)) } }
-    for i in 0..g.packages.len() { if g.slugs[i] == slug { out.append_move(package_files(g, g.packages[i].dir)?) } }
+    for i in 0..g.packages.len() { if g.slugs[i] == slug { out.append_move(package_files(g, g.packages[i].dir, g.packages[i].name)?) } }
     // Vials Docs writes the MCP page itself; its copy is the Markdown beside the page.
     if slug == g.mcp { out.push(vials_docs.SourceFile { label: "Page text", path: "$slug.md" }) }
     let css = if style == "" { "" } else { in_project(g.root, std.path.join(style, "style.css")) }
