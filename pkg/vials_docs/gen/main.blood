@@ -27,6 +27,8 @@ pub struct Args {
     pub logo: Option<str>
     @cli.Command(value_name: "TEXT", help: "A line at the bottom of every page's footer, such as a trademark notice")
     pub notice: Option<str>
+    @cli.Command(value_name: "SITE", help: "Which Blood Docs suite site this is, such as mcp: the header then has the suite's switcher and layout. For the sites under blooddocs.dev")
+    pub suite: Option<str>
     @cli.Command(value_name: "PNG", help: "A 1200x630 image that link previews show; needs --url")
     pub card: Option<str>
     @cli.Command(value_name: "URL", help: "The site's https:// address, for the card's links")
@@ -62,7 +64,7 @@ priv fn repo_url(repo: Option<str>, dir: str) -> str needs { std.sys.Process, st
 /// Runs the command with its settings. Returns the exit status.
 pub fn run(a: Args) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process } {
     let out = a.out.clone() ?? std.path.join(a.project, "docs/api")
-    let brand = Brand { logo: a.logo.clone() ?? "", notice: a.notice.clone() ?? "", card: a.card.clone() ?? "", url: a.url.clone() ?? "", badge: !a.no_badge, issues: !a.no_issues }
+    let brand = Brand { logo: a.logo.clone() ?? "", notice: a.notice.clone() ?? "", card: a.card.clone() ?? "", url: a.url.clone() ?? "", badge: !a.no_badge, issues: !a.no_issues, suite: a.suite.clone() ?? "" }
     try {
         let repo = repo_url(a.repo, a.project)
         let rev = a.rev.clone() ?? (if repo == "" { "" } else { git(["rev-parse", "HEAD"], a.project) })
