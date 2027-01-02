@@ -21,7 +21,7 @@ It needs your project's dependencies fetched (`blood pkg fetch` in it) and write
 | `--examples DIR` | A folder of examples in the project. The default is `examples/api` |
 | `--build URL` | Where an example's Run button sends it to compile, such as a docs site's `/api/build`. Without it there's no Run button |
 | `--mcp-url URL` | The docs' hosted MCP endpoint, such as `https://docs.example.com/docs/mcp`, for the [MCP page](agents.md). Without it the page shows only the server on the reader's machine |
-| `--no-badge` | Leave the Made with Vials Docs badge out of the footer |
+| `--no-badge` | Leave the Made with Vials badge out of the footer |
 | `--no-issues` | Leave the footer's Report an issue link out. With `--repo` or a GitHub `origin`, every page has one that opens a new issue on that repository, with the page's address filled in |
 | `--markdown` | Write the Markdown, `index.json` and `llms.txt`, but no HTML |
 

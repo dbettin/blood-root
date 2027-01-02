@@ -35,7 +35,7 @@ pub struct Args {
     pub build: Option<str>
     @cli.Command(value_name: "URL", help: "The docs' hosted MCP endpoint, such as https://example.com/docs/mcp, for the MCP page; without it the page shows only the server on the reader's machine")
     pub mcp_url: Option<str>
-    @cli.Command(help: "Leave the Made with Vials Docs badge out of the footer")
+    @cli.Command(help: "Leave the Made with Vials badge out of the footer")
     pub no_badge: bool
     @cli.Command(help: "Leave the footer's Report an issue link out; it opens a new issue on --repo")
     pub no_issues: bool

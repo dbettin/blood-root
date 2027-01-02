@@ -267,7 +267,7 @@ pub struct Brand {
     pub card: str = ""
     /// The site's address, such as `https://example.com`, for the card's absolute links.
     pub url: str = ""
-    /// "Made with Vials Docs" in every page's footer.
+    /// "Made with Vials" in every page's footer.
     pub badge: bool = true
     /// A Report an issue link in the footer that opens an issue on the project's GitHub repository.
     pub issues: bool = true
