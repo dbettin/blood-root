@@ -23,7 +23,7 @@ pub const SHELL_CSS: str = r##"/* vials_docs.gen: the page around vials-docs' ca
 }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 77px; -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.65 var(--sans); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: clamp(15px, 14px + .1vw, 16px)/1.65 var(--sans); }
 a { color: var(--red-ink); text-underline-offset: 3px; }
 a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--red-ink); outline-offset: 2px; }
 .skip { position: absolute; left: 8px; top: -48px; padding: 8px 12px; background: var(--panel); border-radius: 6px; z-index: 10; }
@@ -58,15 +58,18 @@ kbd { font: 11px/1 var(--mono); border: 1px solid var(--line-2); border-bottom-w
 .side a { display: block; padding: 4px 8px; color: var(--ink-2); text-decoration: none; font-size: 14px; overflow-wrap: break-word; }
 .side a:hover { color: var(--ink); background: var(--panel); }
 .side a[aria-current="page"] { color: #fff; background: var(--red); }
-main { min-width: 0; padding: 28px 40px 64px; }
+/* The article's type and widths follow the Blood docs at blooddocs.dev, so a package's reference
+   looks the same here as on Vials. */
+main { min-width: 0; padding: 44px 56px 80px; }
+main > * { max-width: 780px; }
+main > :is(p, ul, ol, blockquote) { line-height: 1.75; }
 main :is(h1, h2, h3) { font-family: var(--cond); font-weight: 500; letter-spacing: .04em; }
-main h1 { margin: 0 0 12px; font-size: 38px; line-height: 1.2; overflow-wrap: anywhere; }
+main h1 { margin: 0 0 18px; font-size: clamp(28px, 2.6vw, 34px); line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
 .guide main h1 { text-transform: uppercase; }
 main h1[align="center"] { font-size: clamp(38px, 5vw, 58px); }
-main h1:not([align])::after { content: ""; display: block; height: 4px; margin-top: 16px; background: linear-gradient(90deg, var(--red) 0 72px, var(--line) 72px); }
-main h2 { display: table; margin: 40px 0 12px; padding: 4px 12px; font-size: 23px; line-height: 1.3; text-transform: uppercase; background: var(--red); color: #fff; }
-main h2 :is(a, code) { color: inherit; background: none; }
-main h3 { margin: 28px 0 10px; font-size: 18px; }
+main h2 { position: relative; margin: 60px 0 16px; font-size: 21px; line-height: 1.4; text-transform: uppercase; text-wrap: balance; }
+main h3 { margin: 40px 0 12px; font: 500 17px/1.5 var(--mono); }
+main :is(h2, h3) code { font-size: inherit; text-transform: none; letter-spacing: 0; background: none; padding: 0; color: var(--red-ink); }
 main :is(.bd-glance, .bd-item) { border-radius: 3px; box-shadow: var(--glow); }
 figure.code { margin: 18px 0 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; box-shadow: var(--glow); overflow: hidden; }
 figure.code figcaption { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-bottom: 1px solid var(--line); font: 12px/1 var(--mono); color: var(--ink-3); background: var(--bg-2); }
@@ -80,7 +83,11 @@ main table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 
 main th, main td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 main blockquote { margin: 12px 0; padding: 2px 16px; border-left: 3px solid var(--line-2); color: var(--ink-2); }
 main img { max-width: 100%; }
-.anchor { display: none; }
+.anchor { position: absolute; margin-left: -1.2em; opacity: 0; color: var(--ink-3); font-weight: 400; text-decoration: none; }
+h3 .anchor { position: static; margin: 0 .35em 0 -1.05em; }
+:is(h2, h3):hover .anchor, .anchor:focus-visible { opacity: 1; }
+/* Phones can't hover, so they always show the link to each section. */
+@media (hover: none) { .anchor { opacity: .5; } }
 .t-kw { color: var(--c-kw); } .t-ty, .t-variant { color: var(--c-ty); } .t-str { color: var(--c-str); } .t-num { color: var(--c-num); }
 .t-com { color: var(--c-com); font-style: italic; } .t-attr { color: var(--c-attr); } .t-fn { color: var(--c-fn); } .t-op { color: var(--c-op); } .t-interp { color: var(--c-kw); }
 .menu { display: none; font: 13px var(--mono); color: var(--ink); background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
@@ -91,16 +98,14 @@ main img { max-width: 100%; }
 .theme-btn:hover { color: var(--ink); }
 .side ul + h2 { margin-top: 24px; }
 .toc { display: none; }
-.guide main > :is(p, ul, ol, h2, h3, blockquote, aside) { max-width: 78ch; }
-.guide main > [align="center"] { max-width: none; }
 .callout { margin: 18px 0; padding: 12px 16px; background: var(--panel); border-left: 3px solid var(--red); border-radius: 0 8px 8px 0; }
 .callout p { margin: 6px 0 0; }
 .callout-label { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--red-ink); }
 a.name { text-decoration: none; }
 a.name:hover { text-decoration: underline; }
 @media (min-width: 1180px) {
-  .guide .layout { grid-template-columns: 240px minmax(0, 1fr) 220px; }
-  .guide .toc { display: block; position: sticky; top: 57px; align-self: start; max-height: calc(100vh - 57px); overflow: auto; padding: 32px 20px; font-size: 13px; }
+  .layout:has(> .toc) { grid-template-columns: 240px minmax(0, 1fr) 220px; }
+  .toc { display: block; position: sticky; top: 57px; align-self: start; max-height: calc(100vh - 57px); overflow: auto; padding: 32px 20px; font-size: 13px; }
   .toc h2 { margin: 0 0 8px; font: 500 14px/1.2 var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
   .toc ul { margin: 0; padding: 0; list-style: none; }
   .toc a { display: block; padding: 3px 0; color: var(--ink-2); text-decoration: none; }
@@ -339,14 +344,11 @@ priv fn shell(g: Generated, slug: str, title: str, article: str, toc: [vials_doc
     if !(whole && slug == OVERVIEW && article.contains("<h1")) { out.push_str("<h1>${html.escape_attr(heading)}</h1>\n") }
     out.push_str(article)
     out.push_str("</main>")
-    if whole && guide {
-        out.push_str("<nav class=\"toc\" aria-label=\"On this page\">")
-        if toc.len() > 1 {
-            out.push_str("<h2>On this page</h2><ul>")
-            for t in toc { out.push_str("<li class=\"d${t.depth}\"><a href=\"#${t.id}\">${vials_docs.text.strip_links(t.html)}</a></li>") }
-            out.push_str("</ul>")
-        }
-        out.push_str("</nav>")
+    // On this page, on every page with more than one heading, as on the Blood docs and Vials.
+    if toc.len() > 1 {
+        out.push_str("<nav class=\"toc\" aria-label=\"On this page\"><h2>On this page</h2><ul>")
+        for t in toc { out.push_str("<li class=\"d${t.depth}\"><a href=\"#${t.id}\">${vials_docs.text.strip_links(t.html)}</a></li>") }
+        out.push_str("</ul></nav>")
     }
     out.push_str("</div><footer><span>Generated from the source with ${html.escape_attr(g.version)}.</span>")
     let foot: Vec<str> = []
