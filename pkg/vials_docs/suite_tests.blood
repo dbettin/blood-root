@@ -6,5 +6,5 @@ test "the suite switcher links every suite site and marks only the current one" 
     assert out.contains("<a href=\"https://lab.blooddocs.dev/\" aria-current=\"page\">")
     assert !out.contains("<a href=\"https://tour.blooddocs.dev/\" aria-current")
     assert out.split("aria-current=\"page\"").len() == 2
-    assert out.contains("<summary title=\"Switch to another Blood Docs site\">lab<svg")
+    assert out.contains("<summary title=\"Switch to another Blood Docs site\"><span class=\"suite-word\">lab</span><svg")
 }

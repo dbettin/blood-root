@@ -50,6 +50,10 @@ priv const SUITE_CSS: str = r##"<style>
   .suite > summary { padding-left: 8px; letter-spacing: .1em; }
   .suite-menu { position: fixed; top: auto; left: 8px; right: 8px; width: auto; margin-top: 14px; }
 }
+/* On a phone the caret alone opens it, and screen readers still hear the site's name. */
+@media (max-width: 520px) {
+  .suite-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 </style>"##
 
 // Closes the switcher on a click outside it or on Escape, which a bare <details> doesn't do.
@@ -68,5 +72,5 @@ pub fn suite_switch(current: str, word: str) -> str {
         let host = if here { "you're here" } else { addr[0..addr.len() - 1].clone() }
         items.push("<li><a href=\"${s.url}\"${if here { " aria-current=\"page\"" } else { "" }}><span class=\"suite-name\">${s.name}</span><span class=\"suite-host\">$host</span><span class=\"suite-about\">${s.about}</span></a></li>")
     }
-    "<details class=\"suite\"><summary title=\"Switch to another Blood Docs site\">${html.escape_attr(word)}$CARET</summary><div class=\"suite-menu\"><p class=\"suite-head\">Blood Docs sites</p><ul>${std.text.join(items, "")}</ul></div></details>$SUITE_CSS$SUITE_JS"
+    "<details class=\"suite\"><summary title=\"Switch to another Blood Docs site\"><span class=\"suite-word\">${html.escape_attr(word)}</span>$CARET</summary><div class=\"suite-menu\"><p class=\"suite-head\">Blood Docs sites</p><ul>${std.text.join(items, "")}</ul></div></details>$SUITE_CSS$SUITE_JS"
 }
