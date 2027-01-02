@@ -52,6 +52,7 @@ pub fn read_members(owner: Item, text: str, docs: Map<str, str>) -> Vec<Item> {
 /// Adds what `blood map` leaves out: whole doc comments where map has a first sentence, each
 /// service's operations and each trait's methods as items of their own, and fields and variants in
 /// the signature, with their docs under the type's. Runs `blood show` in `project`.
+///
 /// What `blood --json show` prints for `args`, as `{"items":[...]}` even for one name, where it
 /// prints the item alone.
 priv fn show(args: [str], project: str) -> str needs { std.sys.Process, std.sys.Env } fails { std.sys.IoError, Failed } {

@@ -8,7 +8,9 @@ Pass each guide with `--guide` and the pages become your project's whole docs si
 
 The menu lists the guides in the order you pass them, above the packages. A guide's first `#` heading is its title. Your README is the home page.
 
-Links between the guides, the README and your package folders open the page on the site. Images are copied next to the pages. Any other relative link goes to the file on GitHub at `--rev`. When a guide mentions a public item by its full name in backticks, such as `mylib.Parser`, the name links to its API card.
+Links between the guides, the README and your package folders open the page on the site. Images are copied next to the pages. Any other relative link goes to the file on GitHub at `--rev`.
+
+When a guide mentions a public item by its full name in backticks, such as `mylib.Parser`, the name links to its API card.
 
 GitHub doesn't color Blood code, so many projects mark it as `rust`. `vials-docs` colors those blocks as Blood. Mark real Rust as `rs`.
 

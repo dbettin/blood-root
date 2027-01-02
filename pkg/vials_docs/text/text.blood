@@ -88,8 +88,9 @@ pub fn push_filter(mut out: std.bytes.Bytes, what: str) {
 
 /// Lines that mark a part of a trusted page's Markdown as written by someone nobody here
 /// reviewed, such as a community package's doc comments. vials_docs.text renders that part as it renders
-/// a README, and Vials Docs' agent Markdown keeps it as text. Each is a line of its own with blank
-/// lines around it. Whoever writes the part between them must take `<!--` out of it, so that it
-/// can't end the part itself.
+/// a README, and Vials Docs' agent Markdown keeps it as text.
+///
+/// Each is a line of its own with blank lines around it. Whoever writes the part between them must
+/// take `<!--` out of it, so that it can't end the part itself.
 pub const UNTRUSTED_START: str = "<!-- untrusted -->"
 pub const UNTRUSTED_END: str = "<!-- /untrusted -->"
