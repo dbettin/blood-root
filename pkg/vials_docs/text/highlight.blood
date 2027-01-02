@@ -491,10 +491,12 @@ pub fn highlight_into(mut out: std.bytes.Bytes, code: [u8], lang: str) {
 }
 
 /// Appends `html`, highlighted code, with each line in a `<span class="ln">` whose `--i` is the
-/// line's indent in columns, so CSS can wrap a long line under its own indent. A span still open
-/// at a line feed closes before it and opens again after it. The indent goes in a `<span class="in">`,
-/// so CSS can keep a line from wrapping right after it, and a `<wbr>` follows each `.` or `(`
-/// that comes before a name. Each line keeps its line feed, so the text stays the same.
+/// line's indent in columns, so CSS can wrap a long line under its own indent.
+///
+/// - A span still open at a line feed closes before it and opens again after it.
+/// - The indent goes in a `<span class="in">`, so CSS can keep a line from wrapping right after it.
+/// - A `<wbr>` follows each `.` or `(` that comes before a name.
+/// - Each line keeps its line feed, so the text stays the same.
 pub fn lines_into(mut out: std.bytes.Bytes, html: [u8]) {
     let open: Vec<str> = []
     let at: u64 = 0

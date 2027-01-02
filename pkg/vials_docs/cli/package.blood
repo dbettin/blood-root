@@ -1,7 +1,10 @@
-/// `vials_docs.cli`: the `vials-docs` command. `vials-docs [PROJECT [OUT]]` writes a Blood project's API
-/// docs, `vials-docs mcp [OUT]` serves them to an agent over stdio, and
-/// `vials-docs serve [OUT]` serves the site with its MCP server over HTTP. Run it with
-/// `blood run vials_docs.cli.main -- ARGS`, or build it once with
+/// `vials_docs.cli`: the `vials-docs` command.
+///
+/// - `vials-docs [PROJECT [OUT]]` writes a Blood project's API docs.
+/// - `vials-docs mcp [OUT]` serves them to an agent over stdio.
+/// - `vials-docs serve [OUT]` serves the site with its MCP server over HTTP.
+///
+/// Run it with `blood run vials_docs.cli.main -- ARGS`, or build it once with
 /// `blood build vials_docs.cli.main -o vials-docs`. `vials-docs --help` lists the flags.
 Package {
     name: "vials_docs.cli"

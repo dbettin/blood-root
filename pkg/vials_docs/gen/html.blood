@@ -381,9 +381,11 @@ priv fn site_names(g: Generated, items: str) -> vials_docs.text.Names fails { st
 }
 
 /// Writes an HTML page next to each Markdown page `generate` wrote into `out`, and their assets.
-/// `build` is where Run sends an example to compile, or "" to leave Run off. `style` is a folder
-/// with a `style.css` that comes after the page's own, and the files it uses, or "". `brand` holds
-/// the site's logo, footer notice, badge, issue link and social card.
+///
+/// - `build` is where Run sends an example to compile, or "" to leave Run off.
+/// - `style` is a folder with a `style.css` that comes after the page's own, and the files it uses,
+///   or "".
+/// - `brand` holds the site's logo, footer notice, badge, issue link and social card.
 pub fn write_html(out: str, g: Generated, build: str, style: str = "", brand: Brand = Brand {}) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, Failed } {
     if style != "" && !std.sys.Fs.exists(std.path.join(style, "style.css"))? { fail Failed { why: "no style.css in $style" } }
     if brand.logo != "" && !brand.logo.ends_with(".svg") { fail Failed { why: "--logo must be an SVG file: ${brand.logo}" } }

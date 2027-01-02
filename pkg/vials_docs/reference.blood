@@ -6,9 +6,10 @@ namespace vials_docs
 // into the site's layout.
 
 /// An item's example: the lines of a `main`, and the code they need above it (types, impls).
-/// `main` is the line that opens it, such as `pub fn main() needs { std.sys.Stdio } fails { .. }`.
-/// `dep` names the package the example adds, or is "". `add` is the command that adds it, or ""
-/// for `blood pkg add DEP`, which works for Blood's own.
+///
+/// - `main` is the line that opens it, such as `pub fn main() needs { std.sys.Stdio } fails { .. }`.
+/// - `dep` names the package the example adds, or is "".
+/// - `add` is the command that adds it, or "" for `blood pkg add DEP`, which works for Blood's own.
 @derive(Eq, Show)
 pub struct Example {
     pub top: str
@@ -177,8 +178,9 @@ priv fn push_item(mut md: std.bytes.Bytes, x: Item, of: str, members: str) {
 
 /// The Markdown of a page's items: a section per kind, sorted by name, then a table of the files
 /// they're in. Each type, trait and service is followed by its methods and operations. The ones
-/// of a type that isn't on the page, such as `str`, keep a section. `file_url` is what a file's
-/// path is appended to, or "" to leave files and items without links.
+/// of a type that isn't on the page, such as `str`, keep a section.
+///
+/// `file_url` is what a file's path is appended to, or "" to leave files and items without links.
 pub fn markdown(items: [Item], file_url: str) -> str {
     let groups: Map<str, Vec<Item>> = Map.new()
     let owners: Set<str> = Set.new()
