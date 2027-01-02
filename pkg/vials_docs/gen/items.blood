@@ -55,12 +55,12 @@ pub fn read_members(owner: Item, text: str, docs: Map<str, str>) -> Vec<Item> {
 ///
 /// What `blood --json show` prints for `args`, as `{"items":[...]}` even for one name, where it
 /// prints the item alone.
-priv fn show(args: [str], project: str) -> str needs { std.sys.Process, std.sys.Env } fails { std.sys.IoError, Failed } {
+priv fn show(args: [str], project: str) -> str needs { std.sys.Process, std.sys.Env } fails { std.sys.IoError, Error } {
     let out = run_blood(args, project, false)?
     if args.len() == 4 { "{\"items\":[$out]}" } else { out }
 }
 
-pub fn add_members(move items: Vec<Item>, project: str) -> Vec<Item> needs { std.sys.Process, std.sys.Env } fails { std.sys.IoError, std.json.Bad, Failed } {
+pub fn add_members(move items: Vec<Item>, project: str) -> Vec<Item> needs { std.sys.Process, std.sys.Env } fails { std.sys.IoError, std.json.Bad, Error } {
     let sig_args: Vec<str> = ["--json", "show", "--sig"]
     let doc_args: Vec<str> = ["--json", "show", "--docs"]
     for x in items {

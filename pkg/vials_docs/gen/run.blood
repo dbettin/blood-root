@@ -3,7 +3,7 @@ namespace vials_docs.gen
 // Running `blood` and the other tools the generator needs.
 
 /// A command failed or printed something the generator can't read.
-pub struct Failed { pub why: str }
+pub struct Error { pub message: str }
 
 /// The compiler to run: `$BLOOD`, else `blood` on the `PATH`.
 pub fn blood_path() -> str needs { std.sys.Env } {
@@ -23,12 +23,12 @@ pub fn environment(no_color: bool) -> Vec<str> needs { std.sys.Env } {
 
 /// The standard output of `blood ARGS` run in `cwd`, as execFileSync returns it: a non-zero
 /// exit fails with the first line of what it printed.
-pub fn run_blood(args: [str], cwd: str, no_color: bool) -> str needs { std.sys.Process, std.sys.Env } fails { std.sys.IoError, Failed } {
+pub fn run_blood(args: [str], cwd: str, no_color: bool) -> str needs { std.sys.Process, std.sys.Env } fails { std.sys.IoError, Error } {
     run_tool(blood_path(), args, cwd, no_color)?
 }
 
 /// `run_blood` for any `program`.
-pub fn run_tool(program: str, args: [str], cwd: str, no_color: bool) -> str needs { std.sys.Process, std.sys.Env } fails { std.sys.IoError, Failed } {
+pub fn run_tool(program: str, args: [str], cwd: str, no_color: bool) -> str needs { std.sys.Process, std.sys.Env } fails { std.sys.IoError, Error } {
     let cmd = std.sys.command(program)
     for a in args { std.sys.arg(mut cmd, a) }
     std.sys.in_dir(mut cmd, cwd)
@@ -41,7 +41,7 @@ pub fn run_tool(program: str, args: [str], cwd: str, no_color: bool) -> str need
         // With --json, blood reports errors on standard output.
         let said = if out.stderr.trim() == "" { out.stdout.trim() } else { out.stderr.trim() }
         let line = said.split("\n")[0].clone()
-        fail Failed { why: "$program ${std.text.join(args.to_vec(), " ")} failed: $line" }
+        fail Error { message: "$program ${std.text.join(args.to_vec(), " ")} failed: $line" }
     }
     out.stdout
 }

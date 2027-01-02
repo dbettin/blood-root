@@ -124,7 +124,7 @@ pub fn find_packages(root: str, dir: str, mut out: Vec<Package>) needs { std.sys
 
 /// Where `root` sits in the Blood workspace around it, as `blood map` names folders: "" when
 /// `root` is the workspace's root or isn't in one, else a path such as `pkg/http`.
-pub fn workspace_base(root: str) -> str needs { std.sys.Fs, std.sys.Process, std.sys.Env } fails { std.sys.IoError, Failed } {
+pub fn workspace_base(root: str) -> str needs { std.sys.Fs, std.sys.Process, std.sys.Env } fails { std.sys.IoError, Error } {
     if std.sys.Fs.exists(std.path.join(root, "workspace.blood"))? { return "" }
     let here = trim(run_tool("pwd", ["-P"], root, true)?)
     let dir = here.clone()
@@ -226,10 +226,10 @@ pub fn first_paragraph(md: str) -> str {
 
 /// Empties `out` for a new set of pages, or makes it. A folder that holds anything but a set this
 /// generator wrote is left alone, so a wrong path can't delete someone's files.
-pub fn clear_output(out: str) needs { std.sys.Fs } fails { std.sys.IoError, Failed } {
+pub fn clear_output(out: str) needs { std.sys.Fs } fails { std.sys.IoError, Error } {
     if std.sys.Fs.exists(out)? {
         let mine = std.sys.Fs.exists(std.path.join(out, INDEX))? || std.sys.Fs.list(out)?.is_empty()
-        if !mine { fail Failed { why: "$out has files the generator didn't write; pass an empty or new folder" } }
+        if !mine { fail Error { message: "$out has files the generator didn't write; pass an empty or new folder" } }
     }
     fresh_dir(out)?
 }
@@ -247,13 +247,13 @@ priv fn add_examples(mut into: Map<str, vials_docs.Example>, dir: str) needs { s
 /// Writes the API docs of the project in `root` into `out`, which is emptied first: OVERVIEW.md,
 /// one SLUG.md per package, INDEX and llms.txt. Runs `blood` in `root`, which needs its
 /// dependencies fetched (`blood pkg fetch`).
-pub fn generate(root: str, out: str, o: Options) -> Generated needs { std.sys.Fs, std.sys.Process, std.sys.Env } fails { std.sys.IoError, std.Malformed, std.json.Bad, Failed } {
+pub fn generate(root: str, out: str, o: Options) -> Generated needs { std.sys.Fs, std.sys.Process, std.sys.Env } fails { std.sys.IoError, std.Malformed, std.json.Bad, Error } {
     if !std.sys.Fs.exists(std.path.join(root, "package.blood"))? && !std.sys.Fs.exists(std.path.join(root, "workspace.blood"))? {
-        fail Failed { why: "$root has no package.blood or workspace.blood; pass the folder of a Blood package or workspace" }
+        fail Error { message: "$root has no package.blood or workspace.blood; pass the folder of a Blood package or workspace" }
     }
     let packages: Vec<Package> = []
     find_packages(root, "", mut packages)?
-    if packages.is_empty() { fail Failed { why: "no package.blood in $root or the folders below it" } }
+    if packages.is_empty() { fail Error { message: "no package.blood in $root or the folders below it" } }
     let version = trim(run_blood(["--version"], root, true)?).split(" (")[0].clone()
 
     // One map of the whole project; each item belongs to the package whose folder `blood` names.
@@ -285,16 +285,16 @@ pub fn generate(root: str, out: str, o: Options) -> Generated needs { std.sys.Fs
     for path in o.guides { paths.push((path.clone(), false)) }
     for path in o.foot { paths.push((path.clone(), true)) }
     for (path, foot) in paths {
-        if !std.sys.Fs.exists(std.path.join(root, path))? { fail Failed { why: "no guide $path in $root" } }
+        if !std.sys.Fs.exists(std.path.join(root, path))? { fail Error { message: "no guide $path in $root" } }
         let guide = read_guide(path, std.sys.Fs.read_text(std.path.join(root, path))?)
         guide.foot = foot
-        if taken.lookup(guide.slug) is .Some(other) { fail Failed { why: "the page of $path would replace the page of $other; rename the file" } }
+        if taken.lookup(guide.slug) is .Some(other) { fail Error { message: "the page of $path would replace the page of $other; rename the file" } }
         taken.insert(guide.slug.clone(), path.clone())
         guides.push(guide)
     }
     // The MCP page gives way to a guide or package with its slug.
     let mcp = if taken.contains(MCP_PAGE) { "mcp-server" } else { MCP_PAGE.clone() }
-    if taken.lookup(mcp) is .Some(other) { fail Failed { why: "the page of $other would replace the MCP page; rename it" } }
+    if taken.lookup(mcp) is .Some(other) { fail Error { message: "the page of $other would replace the MCP page; rename it" } }
     // Project paths with a page here.
     let pages: Map<str, str> = Map.new()
     if !guides.is_empty() {
@@ -320,7 +320,7 @@ pub fn generate(root: str, out: str, o: Options) -> Generated needs { std.sys.Fs
         guide_list.push("- [${x.title}](${x.slug}.md): ${x.about}")
     }
     for f in files {
-        if !std.sys.Fs.exists(std.path.join(root, f))? { fail Failed { why: "a page shows the image $f, which isn't in $root" } }
+        if !std.sys.Fs.exists(std.path.join(root, f))? { fail Error { message: "a page shows the image $f, which isn't in $root" } }
         let to = std.path.join(out, "files/$f")
         std.sys.Fs.make_dir_all(std.path.parent(to) ?? out)?
         let _ = std.sys.Fs.copy_file(std.path.join(root, f), to)?

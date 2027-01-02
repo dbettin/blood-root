@@ -386,11 +386,11 @@ priv fn site_names(g: Generated, items: str) -> vials_docs.text.Names fails { st
 /// - `style` is a folder with a `style.css` that comes after the page's own, and the files it uses,
 ///   or "".
 /// - `brand` holds the site's logo, footer notice, badge, issue link and social card.
-pub fn write_html(out: str, g: Generated, build: str, style: str = "", brand: Brand = Brand {}) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, Failed } {
-    if style != "" && !std.sys.Fs.exists(std.path.join(style, "style.css"))? { fail Failed { why: "no style.css in $style" } }
-    if brand.logo != "" && !brand.logo.ends_with(".svg") { fail Failed { why: "--logo must be an SVG file: ${brand.logo}" } }
-    if brand.card != "" && !brand.card.ends_with(".png") { fail Failed { why: "--card must be a PNG file: ${brand.card}" } }
-    if brand.card != "" && !brand.url.starts_with("https://") { fail Failed { why: "--card needs --url, the site's https:// address" } }
+pub fn write_html(out: str, g: Generated, build: str, style: str = "", brand: Brand = Brand {}) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, Error } {
+    if style != "" && !std.sys.Fs.exists(std.path.join(style, "style.css"))? { fail Error { message: "no style.css in $style" } }
+    if brand.logo != "" && !brand.logo.ends_with(".svg") { fail Error { message: "--logo must be an SVG file: ${brand.logo}" } }
+    if brand.card != "" && !brand.card.ends_with(".png") { fail Error { message: "--card must be a PNG file: ${brand.card}" } }
+    if brand.card != "" && !brand.url.starts_with("https://") { fail Error { message: "--card needs --url, the site's https:// address" } }
     let whole = !g.guides.is_empty()
     let index = std.sys.Fs.read_text(std.path.join(out, INDEX))?
     let items = std.text.from_utf8_lossy(std.json.Cursor.new(index).field("items")?.raw()?)
