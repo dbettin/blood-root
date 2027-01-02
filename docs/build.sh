@@ -12,4 +12,4 @@ fi
 "$VIALS_DOCS" . "${1:-site}" --repo https://github.com/dbettin/blood-root --title "Vials Docs" ${REV:+--rev "$REV"} \
   --guide docs/document.md --guide docs/guides.md --guide docs/agents.md \
   --guide docs/layout.md --guide docs/examples.md --guide docs/badge.md \
-  --logo docs/assets/logo.svg --mcp-url https://vials.blooddocs.dev/docs/mcp
+  --logo docs/assets/logo.svg --mcp-url https://vials.blooddocs.dev/docs/mcp --source docs/build.sh

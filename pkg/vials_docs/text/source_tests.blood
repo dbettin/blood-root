@@ -29,7 +29,15 @@ test "a source view numbers every line, with or without anchors" {
     assert lang_of("apps/x/main.blood") == "blood"
     assert lang_of("assets/tour.js") == "ts"
     assert lang_of("content/mcp.md") == "md"
-    assert lang_of("pages/tour.html") == "text"
+    assert lang_of("pages/tour.html") == "html"
+    assert lang_of("assets/site.css") == "css"
+    assert lang_of("data/tour-lessons.json") == "json"
+    assert lang_of("blood-lint.json") == "json"
+    assert lang_of("Cargo.toml") == "toml"
+    assert lang_of("deploy/blood-docs.service") == "toml"
+    assert lang_of("package.lock") == "blood"
+    assert lang_of("LICENSE") == "text"
+    assert lang_of("notes.txt") == "text"
 }
 
 test "a JavaScript quote stops at the end of its line" {

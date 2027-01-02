@@ -63,6 +63,10 @@ pub struct Generated {
     pub guides: Vec<Guide>
     /// `Options.repo`.
     pub repo: str
+    /// The tag or commit source links use, such as `v0.3.2` or `HEAD`.
+    pub rev: str = "HEAD"
+    /// The project's folder, where View source reads the files behind each page.
+    pub root: str = "."
     /// The slug of the page that says how to connect an agent.
     pub mcp: str = MCP_PAGE
 }
@@ -365,5 +369,5 @@ pub fn generate(root: str, out: str, o: Options) -> Generated needs { std.sys.Fs
     write_index(out, all, rows_of_guides)?
     let guide_part = if guides.is_empty() { "" } else { "## Guides\n\n${std.text.join(guide_list, "\n")}\n\n" }
     write(std.path.join(out, "llms.txt"), "# $title\n\n> ${if about == "" { "API docs for $title." } else { about.clone() }}\n\nGenerated from the source with $version.\n\n- [Overview]($OVERVIEW.md): the README and every package.\n- [MCP server]($mcp.md): how to connect an agent to these docs.\n\n$guide_part## Packages\n\n${std.text.join(llms, "\n")}\n")?
-    Generated { title, about, packages, slugs, counts, version, guides, repo: o.repo.clone(), mcp }
+    Generated { title, about, packages, slugs, counts, version, guides, repo: o.repo.clone(), rev: src.rev.clone(), root: root.clone(), mcp }
 }
